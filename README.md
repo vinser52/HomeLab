@@ -2,7 +2,7 @@
 
 This repository is the source of truth for a Docker Compose based HomeLab. It is developed and deployed to a home Ubuntu server via Git, and currently runs infrastructure services for the local network.
 
-The configured services are Technitium DNS Server, Caddy, Homepage, OpenSpeedTest, Glances, Uptime Kuma, Jellyfin, Prowlarr, Radarr, Sonarr, Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, fritz-exporter, and technitium-exporter. Technitium provides DNS, Caddy is the local HTTP reverse proxy, Homepage is the dashboard, OpenSpeedTest provides LAN speed testing, Glances provides lightweight live host monitoring, Uptime Kuma tracks service availability, Jellyfin provides local media streaming, Prowlarr/Radarr/Sonarr provide media management, and the monitoring stack provides historical host, container, Intel GPU, gateway, reverse proxy, and DNS metrics.
+The configured services are Technitium DNS Server, Caddy, Homepage, OpenSpeedTest, Glances, Uptime Kuma, Jellyfin, Prowlarr, Radarr, Sonarr, Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, fritz-exporter, technitium-exporter, and smartctl-exporter. Technitium provides DNS, Caddy is the local HTTP reverse proxy, Homepage is the dashboard, OpenSpeedTest provides LAN speed testing, Glances provides lightweight live host monitoring, Uptime Kuma tracks service availability, Jellyfin provides local media streaming, Prowlarr/Radarr/Sonarr provide media management, and the monitoring stack provides historical host, storage, container, Intel GPU, gateway, reverse proxy, and DNS metrics.
 
 ## Current Environment
 
@@ -24,7 +24,7 @@ Prowlarr, Radarr, and Sonarr provide media indexer, movie, and series management
 | Media indexer management | Prowlarr | `prowlarr.home.arpa`; initial setup, indexers deferred. |
 | Movie library management | Radarr | `radarr.home.arpa`; existing-library import, downloads deferred. |
 | Series library management | Sonarr | `sonarr.home.arpa`; existing-library import, downloads deferred. |
-| Historical monitoring | Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, Caddy metrics, fritz-exporter, technitium-exporter | Current implementation of `grafana.home.arpa` and internal metrics storage. |
+| Historical monitoring | Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, Caddy metrics, fritz-exporter, technitium-exporter, smartctl-exporter | Current implementation of `grafana.home.arpa` and internal metrics storage. |
 
 ## Repository Structure
 
@@ -90,7 +90,7 @@ Runtime state is intentionally not committed and does not live inside the Git re
 
 Homepage configuration lives under `applications/homepage/config/` and is committed to Git. Homepage intentionally contains no committed secrets; authenticated widgets use local `.env` placeholders so API tokens stay out of the repository.
 
-Homepage gets live host metrics from Glances over the internal Docker network. Uptime Kuma monitors service availability and response time. Grafana and Prometheus provide historical host, container, Intel GPU, gateway, reverse proxy, and DNS metrics.
+Homepage gets live host metrics from Glances over the internal Docker network. Uptime Kuma monitors service availability and response time. Grafana and Prometheus provide historical host, storage, container, Intel GPU, gateway, reverse proxy, and DNS metrics.
 
 Prometheus scrapes the host-networked node-exporter through the stable
 `homelab-server.home.arpa` contract. Compose maps that name to Docker's host
@@ -100,6 +100,8 @@ server Docker selects, and no LAN IP is embedded in the monitoring stack.
 Caddy provides LAN-only HTTPS using its internal CA. Browsers will warn until the Caddy root CA is trusted on each client device. See [TLS](docs/tls.md).
 
 ## Quick Start On The Server
+
+Storage monitoring automatically discovers NVMe and USB/SATA drives; no per-drive `.env` list is required. The collector uses broader read access to host devices for automatic discovery and USB hotplug. See [Storage Metrics](applications/monitoring/README.md#storage-metrics) for deployment, identity, hotplug verification, and caching limitations.
 
 Before the first deployment of Prowlarr, Radarr, and Sonarr, follow [Media Management Setup](docs/media-management.md). In particular, set `HOMELAB_STORAGE_DIR` to the actual existing library location and create the new config directories with the configured UID/GID. The media bind mounts intentionally reject missing library directories.
 
@@ -136,6 +138,7 @@ docker compose logs --tail=100 jellyfin
 docker compose logs --tail=100 grafana
 docker compose logs --tail=100 prometheus
 docker compose logs --tail=100 node-exporter
+docker compose logs --tail=100 smartctl-exporter
 docker compose logs --tail=100 cadvisor
 docker compose logs --tail=100 intel-gpu-exporter
 docker compose logs --tail=100 fritz-exporter

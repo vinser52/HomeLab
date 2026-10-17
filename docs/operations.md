@@ -37,6 +37,12 @@ docker compose logs --tail=100 fritz-exporter
 
 Git is the source of truth for intended configuration. Runtime data and local secrets stay outside Git.
 
+## Storage Monitoring
+
+The `Storage Overview` dashboard uses smartctl-exporter for physical drive health and node-exporter for filesystems and disk I/O. Follow [Storage Metrics](../applications/monitoring/README.md#storage-metrics) before the first deployment: recreate the exporter to apply automatic discovery, validate/recreate Prometheus, and compare the discovered models and readings with host SMART reports. No per-drive `.env` settings are needed; obsolete `SMARTCTL_NVME_DEVICE` and `SMARTCTL_USB_DEVICE` entries can be removed.
+
+USB additions and removals should be discovered during the five-minute rescan cycle without a container restart. Verify this with the safely unmounted test HDD before relying on hotplug. When adding the TerraMaster enclosure, verify SMART passthrough and automatic discovery for each disk. By-id discovery prefers stable SATA/USB paths, but NVMe controller names and enclosure identifiers can be reused; check model/serial after replacement. Do not assume that `up=1` or a cached SMART Passed result proves current access. Rescanning removes absent drives, but cached values can remain during standby or read failure. Check Ubuntu's disk inventory and exporter logs. Self-tests and notifications are deferred.
+
 ## Useful Commands
 
 For the initial Prowlarr, Radarr, and Sonarr rollout, use [Media Management Setup](media-management.md). It includes directory preparation, deployment, Caddy activation, authentication, and in-place library import. Download clients and download paths are deferred.

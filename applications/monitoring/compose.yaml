@@ -133,6 +133,46 @@ services:
     networks:
       - proxy
 
+  smartctl-exporter:
+    image: ghcr.io/prometheus-community/smartctl-exporter:v0.15.0
+    container_name: smartctl-exporter
+    restart: unless-stopped
+    # smartctl needs root and device-specific ioctls, not full privileged mode.
+    user: "0:0"
+    command:
+      - --web.listen-address=:9633
+      - --smartctl.interval=5m
+      - --smartctl.powermode-check=standby
+      - --smartctl.scan
+      - --smartctl.rescan=5m
+      # Prefer stable SATA/USB identifiers; NVMe discovery uses controller names.
+      - --smartctl.scan-device-type=by-id
+    expose:
+      - "9633"
+    volumes:
+      # The live device directory makes USB additions/removals visible without
+      # recreating the container. No individual device paths are required.
+      - type: bind
+        source: /dev
+        target: /dev
+        read_only: true
+        bind:
+          create_host_path: false
+    device_cgroup_rules:
+      - "b *:* r" # Read access to present and future block devices.
+      # NVMe controller character-device majors are dynamically assigned by Linux.
+      - "c *:* r"
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_RAWIO # SATA SMART commands through the USB bridge.
+      - SYS_ADMIN # NVMe admin ioctls required by smartctl on Linux.
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    networks:
+      - proxy
+
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.9.1
     container_name: node-exporter
