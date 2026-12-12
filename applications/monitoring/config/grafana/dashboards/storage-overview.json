@@ -26,7 +26,7 @@
   "description": "Physical drive SMART health plus Ubuntu filesystem capacity and disk performance. SMART caching and unsupported fields are documented in the dashboard.",
   "title": "Storage Overview",
   "uid": "homelab-storage",
-  "version": 1,
+  "version": 23,
   "schemaVersion": 41,
   "refresh": "1m",
   "tags": [
@@ -40,28 +40,17 @@
   },
   "panels": [
     {
-      "id": 1,
-      "title": "Reading This Dashboard",
-      "type": "text",
+      "id": 151,
+      "title": "Collection and Inventory",
+      "type": "row",
+      "collapsed": false,
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 4
+        "h": 1
       },
-      "description": "",
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data"
-        },
-        "overrides": []
-      },
-      "targets": [],
-      "options": {
-        "mode": "markdown",
-        "content": "**SMART health, filesystem capacity, and disk I/O are separate views.** Select SMART devices, Ubuntu I/O devices, and mountpoints independently; NVMe controller names and namespace names differ. Use the inventory below to identify each drive by model and serial.\n\n**SMART values are cached:** exporter Up and a SMART Passed result do not prove a fresh read or an error-free drive. Sleeping or unreadable drives can retain old values in exporter v0.15.0. Check Ubuntu-visible disks and exporter logs after a disconnect. Historical error totals and new errors are shown separately. Missing metrics mean **No data**, not zero. Self-test scheduling/results and NVMe unsafe-shutdown counts are outside this initial integration."
-      }
+      "panels": []
     },
     {
       "id": 2,
@@ -69,9 +58,9 @@
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 4,
-        "w": 8,
-        "h": 4
+        "y": 1,
+        "w": 12,
+        "h": 3
       },
       "description": "HTTP scrape health only. Does not prove that each device was read successfully or recently.",
       "datasource": {
@@ -131,7 +120,7 @@
       "options": {
         "colorMode": "value",
         "graphMode": "none",
-        "justifyMode": "auto",
+        "justifyMode": "center",
         "orientation": "auto",
         "reduceOptions": {
           "calcs": [
@@ -140,8 +129,12 @@
           "fields": "",
           "values": true
         },
-        "textMode": "value_and_name",
-        "wideLayout": true
+        "textMode": "value",
+        "wideLayout": true,
+        "text": {
+          "valueSize": 28,
+          "titleSize": 14
+        }
       }
     },
     {
@@ -149,10 +142,10 @@
       "title": "Node Exporter HTTP Target",
       "type": "stat",
       "gridPos": {
-        "x": 8,
-        "y": 4,
-        "w": 8,
-        "h": 4
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 3
       },
       "description": "",
       "datasource": {
@@ -212,7 +205,7 @@
       "options": {
         "colorMode": "value",
         "graphMode": "none",
-        "justifyMode": "auto",
+        "justifyMode": "center",
         "orientation": "auto",
         "reduceOptions": {
           "calcs": [
@@ -221,62 +214,12 @@
           "fields": "",
           "values": true
         },
-        "textMode": "value_and_name",
-        "wideLayout": true
-      }
-    },
-    {
-      "id": 4,
-      "title": "Ubuntu-visible I/O Disks",
-      "type": "stat",
-      "gridPos": {
-        "x": 16,
-        "y": 4,
-        "w": 8,
-        "h": 4
-      },
-      "description": "Current node-exporter disk inventory, independent of the cached SMART inventory. Not an expected-drive or freshness check.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "short",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "count(node_disk_info{job=\"node-exporter\",device=~\"$io_device\"})",
-          "legendFormat": "Selected disks",
-          "range": false,
-          "instant": true,
-          "refId": "A"
+        "textMode": "value",
+        "wideLayout": true,
+        "text": {
+          "valueSize": 28,
+          "titleSize": 14
         }
-      ],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": true
-        },
-        "textMode": "value_and_name",
-        "wideLayout": true
       }
     },
     {
@@ -285,11 +228,11 @@
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 4,
         "w": 24,
         "h": 6
       },
-      "description": "Identify drives by model and serial. Automatic discovery prefers stable SATA/USB by-id paths; NVMe controller labels or enclosure IDs can be reused. Cached inventory can remain until a missing drive is removed during the next rescan.",
+      "description": "Last accepted SMART inventory for automatically discovered internal NVMe and DAS HDDs. Identity labels come from exporters. Cached identity does not prove a recent successful physical read.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -304,7 +247,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "smartctl_device{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
+          "expr": "(smartctl_device{job=\"smartctl-exporter\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
           "legendFormat": "",
           "range": false,
           "instant": true,
@@ -352,75 +295,56 @@
       }
     },
     {
-      "id": 6,
-      "title": "Last Reported SMART Status",
-      "type": "stat",
+      "id": 100,
+      "title": "Storage Health Overview",
+      "type": "row",
+      "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 14,
-        "w": 8,
-        "h": 5
+        "y": 10,
+        "w": 24,
+        "h": 1
       },
-      "description": "Manufacturer overall assessment, from the last accepted read. Passed can coexist with historical read errors.",
+      "panels": []
+    },
+    {
+      "id": 101,
+      "title": "Detected Drives",
+      "description": "Discovered OS drives per storage group. Expected: four DAS HDDs and at least one internal NVMe namespace. A low count does not identify a missing disk or detect a replacement that keeps the count unchanged. Unavailable means node-exporter cannot be reached. The Drive filter does not change group counts.",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "short",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "Failed",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "Passed",
-                  "color": "green"
-                }
-              }
-            }
-          ]
-        },
-        "overrides": []
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 5
       },
       "targets": [
         {
-          "editorMode": "code",
-          "expr": "smartctl_device_smart_status{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}}",
-          "range": false,
+          "refId": "A",
+          "expr": "storage_group_detected_drives{das=~\"$das\"}",
+          "legendFormat": "{{das}}",
           "instant": true,
-          "refId": "A"
+          "range": false,
+          "editorMode": "code"
         }
       ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "mappings": []
+        },
+        "overrides": []
+      },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -428,19 +352,790 @@
           "fields": "",
           "values": true
         },
+        "graphMode": "none",
+        "colorMode": "value",
         "textMode": "value_and_name",
         "wideLayout": true
       }
+    },
+    {
+      "id": 103,
+      "title": "SMART Health",
+      "description": "Last accepted manufacturer SMART assessment. The exporter may retain a passing result after later reads fail. Unavailable means no matching value; physical-read freshness is not measured.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((smartctl_device_smart_status{job=\"smartctl-exporter\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\"} * 0 - 1) unless on(serial,das,wwn) ((smartctl_device_smart_status{job=\"smartctl-exporter\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}))",
+          "legendFormat": "{{serial}}",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "FAILED",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Passed",
+                  "color": "green"
+                },
+                "-1": {
+                  "text": "Unavailable",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 105,
+      "title": "Observed Error Increases",
+      "description": "Estimated increases over observed native exporter samples, not guaranteed full-window coverage or unique failures. NVMe error-log entries are not necessarily media failures. Missing/insufficient samples remain Unavailable.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by(serial,das,wwn) ((increase(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"5|10|187|199\",attribute_value_type=\"raw\"}[$__range])) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"})) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\",kind=\"hdd\"} * 0 - 1) unless on(serial,das,wwn) (sum by(serial,das,wwn) ((increase(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"5|10|187|199\",attribute_value_type=\"raw\"}[$__range])) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"})))",
+          "legendFormat": "{{serial}} / ATA",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "((increase(smartctl_device_media_errors{job=\"smartctl-exporter\"}[$__range])) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\",kind=\"nvme\"} * 0 - 1) unless on(serial,das,wwn) ((increase(smartctl_device_media_errors{job=\"smartctl-exporter\"}[$__range])) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}))",
+          "legendFormat": "{{serial}} / media errors",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "((increase(smartctl_device_num_err_log_entries{job=\"smartctl-exporter\"}[$__range])) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\",kind=\"nvme\"} * 0 - 1) unless on(serial,das,wwn) ((increase(smartctl_device_num_err_log_entries{job=\"smartctl-exporter\"}[$__range])) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}))",
+          "legendFormat": "{{serial}} / error-log entries",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unavailable",
+                  "color": "gray"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 28
+        }
+      }
+    },
+    {
+      "id": 106,
+      "title": "Drive Temperature and Cooling",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 107,
+      "title": "Current Drive Temperature",
+      "description": "Last accepted temperature, not a guaranteed current physical reading. Failed reads may leave cached values visible. HDD thresholds are 45/50 C; they do not apply to NVMe.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((smartctl_device_temperature{job=\"smartctl-exporter\",temperature_type=\"current\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\"} * 0 - 1) unless on(serial,das,wwn) ((smartctl_device_temperature{job=\"smartctl-exporter\",temperature_type=\"current\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}))",
+          "legendFormat": "{{das}} / {{serial}}",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unavailable",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^d4-320-1 / .+"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 45
+                    },
+                    {
+                      "color": "red",
+                      "value": 50
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 108,
+      "title": "Drive Temperature History",
+      "description": "Last accepted temperatures from the standard exporter. Failed physical reads may repeat cached values rather than produce gaps.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(smartctl_device_temperature{job=\"smartctl-exporter\",temperature_type=\"current\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 109,
+      "title": "HDD / ATA Health and Reliability",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 111,
+      "title": "Sector Health",
+      "description": "ATA attributes 5: reallocated, 197: pending, 198: offline uncorrectable. Pending is a gauge and may decrease. Native SMART values may be cached.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"5|197|198\",attribute_value_type=\"raw\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} / attribute {{attribute_id}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 112,
+      "title": "ATA Error Totals",
+      "description": "10: spin retry; 187: reported uncorrectable; 199: SATA CRC, not USB errors. Attributes 1/7 are excluded.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 41,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"10|187|199\",attribute_value_type=\"raw\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} / attribute {{attribute_id}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 113,
+      "title": "New ATA Errors",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(increase(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"5|10|187|199\",attribute_value_type=\"raw\"}[$__range])) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} / attribute {{attribute_id}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 114,
+      "title": "Command Timeout Fields",
+      "description": "Seagate ATA attribute 188 decoded with PromQL into three unsigned 16-bit words, low word first. Fields are not summed into a single timeout count.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 49,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "storage_drive_command_timeout_word{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} / word {{word}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 115,
+      "title": "Command Timeout Field Increases",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(storage_drive_command_timeout_word{das=~\"$das\",serial=~\"$disk\"}[$__range])",
+          "legendFormat": "{{serial}} / word {{word}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 116,
+      "title": "Helium Pressure Limit",
+      "description": "Vendor pressure-limit attribute, not a helium percentage.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 57,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"200\",attribute_name=\"Pressure_Limit\",attribute_value_type=\"raw\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} / raw",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"200\",attribute_name=\"Pressure_Limit\",attribute_value_type=\"value\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} / normalized",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"200\",attribute_name=\"Pressure_Limit\",attribute_value_type=\"thresh\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} / threshold",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 149,
+      "title": "NVMe Health",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 7,
       "title": "NVMe Critical Warning Bits",
       "type": "stat",
       "gridPos": {
-        "x": 8,
-        "y": 14,
-        "w": 8,
-        "h": 5
+        "x": 0,
+        "y": 66,
+        "w": 24,
+        "h": 6
       },
       "description": "0 means no NVMe critical warning bits in the last accepted read. SATA drives do not expose this metric.",
       "datasource": {
@@ -475,407 +1170,11 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "smartctl_device_critical_warning{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}}",
+          "expr": "(smartctl_device_critical_warning{job=\"smartctl-exporter\",device=~\".*\"}) * on(device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}}",
           "range": false,
           "instant": true,
           "refId": "A"
-        }
-      ],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": true
-        },
-        "textMode": "value_and_name",
-        "wideLayout": true
-      }
-    },
-    {
-      "id": 8,
-      "title": "Power-on Hours",
-      "type": "stat",
-      "gridPos": {
-        "x": 16,
-        "y": 14,
-        "w": 8,
-        "h": 5
-      },
-      "description": "Lifetime powered-on hours, not server uptime or an estimate of remaining life.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "short",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "smartctl_device_power_on_seconds{job=\"smartctl-exporter\",device=~\"$smart_device\"} / 3600",
-          "legendFormat": "{{device}}",
-          "range": false,
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": true
-        },
-        "textMode": "value_and_name",
-        "wideLayout": true
-      }
-    },
-    {
-      "id": 9,
-      "title": "Drive Temperature",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 19,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Current-temperature field from the last accepted SMART read; cached values can remain flat during standby or read failures. No shared HDD/NVMe temperature threshold is assumed.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "celsius",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false,
-            "showPoints": "never",
-            "axisPlacement": "auto",
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "smartctl_device_temperature{job=\"smartctl-exporter\",device=~\"$smart_device\",temperature_type=\"current\"}",
-          "legendFormat": "{{device}}",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 10,
-      "title": "SMART Return Code (Cached Bitmask)",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 19,
-        "w": 12,
-        "h": 8
-      },
-      "description": "smartctl bitmask from the last accepted read, not a severity score. Bits 0-2 concern command/access errors, 3-5 concern health/attributes, 6 indicates logged device errors, 7 indicates logged self-test errors when collected. Old ATA errors can yield 64 while overall SMART still passes. Later read failures may not replace the cached code.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "short",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false,
-            "showPoints": "never",
-            "axisPlacement": "auto",
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "smartctl_device_smartctl_exit_status{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}}",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 11,
-      "title": "ATA Sector Counts",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 27,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Raw reallocated (5), pending (197), and offline-uncorrectable (198) sector counts. NVMe drives use separate health metrics. Any nonzero pending/uncorrectable count or growth warrants investigation.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "short",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false,
-            "showPoints": "never",
-            "axisPlacement": "auto",
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "smartctl_device_attribute{job=\"smartctl-exporter\",device=~\"$smart_device\",attribute_value_type=\"raw\",attribute_id=~\"5|197|198\"}",
-          "legendFormat": "{{device}} \u00b7 {{attribute_name}}",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 12,
-      "title": "ATA Historical Error Totals",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 27,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Lifetime reported uncorrectable errors (187), interface CRC errors (199), and ATA error-log count. Existing totals do not date the errors or prove an active failure. Large vendor-specific Seagate raw read/seek-rate values are intentionally excluded.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "short",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false,
-            "showPoints": "never",
-            "axisPlacement": "auto",
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "smartctl_device_attribute{job=\"smartctl-exporter\",device=~\"$smart_device\",attribute_value_type=\"raw\",attribute_id=~\"187|199\"}",
-          "legendFormat": "{{device}} \u00b7 {{attribute_name}}",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        },
-        {
-          "editorMode": "code",
-          "expr": "smartctl_device_error_log_count{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}} \u00b7 ATA {{error_log_type}} log",
-          "range": true,
-          "instant": false,
-          "refId": "B"
-        }
-      ],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 13,
-      "title": "New ATA Errors During Selected Range (Estimate)",
-      "type": "stat",
-      "gridPos": {
-        "x": 0,
-        "y": 35,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Estimated increase since Prometheus collection began within the selected range, not pre-monitoring lifetime errors. Requires at least two samples; increase() handles resets and extrapolates range boundaries. Stable device IDs are essential when replacing drives.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "short",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "round(increase(smartctl_device_attribute{job=\"smartctl-exporter\",device=~\"$smart_device\",attribute_value_type=\"raw\",attribute_id=~\"187|199\"}[$__range]))",
-          "legendFormat": "{{device}} \u00b7 {{attribute_name}}",
-          "range": false,
-          "instant": true,
-          "refId": "A"
-        },
-        {
-          "editorMode": "code",
-          "expr": "round(increase(smartctl_device_error_log_count{job=\"smartctl-exporter\",device=~\"$smart_device\"}[$__range]))",
-          "legendFormat": "{{device}} \u00b7 ATA {{error_log_type}} log",
-          "range": false,
-          "instant": true,
-          "refId": "B"
         }
       ],
       "options": {
@@ -899,9 +1198,9 @@
       "title": "NVMe Error Totals",
       "type": "timeseries",
       "gridPos": {
-        "x": 12,
-        "y": 35,
-        "w": 12,
+        "x": 0,
+        "y": 72,
+        "w": 24,
         "h": 8
       },
       "description": "Lifetime NVMe counters. An error-log entry is not necessarily a media failure. Inspect the actual error and whether the count is growing.",
@@ -936,16 +1235,16 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "smartctl_device_media_errors{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}} \u00b7 media/integrity errors",
+          "expr": "(smartctl_device_media_errors{job=\"smartctl-exporter\",device=~\".*\"}) * on(device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} · media/integrity errors",
           "range": true,
           "instant": false,
           "refId": "A"
         },
         {
           "editorMode": "code",
-          "expr": "smartctl_device_num_err_log_entries{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}} \u00b7 error-log entries",
+          "expr": "(smartctl_device_num_err_log_entries{job=\"smartctl-exporter\",device=~\".*\"}) * on(device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} · error-log entries",
           "range": true,
           "instant": false,
           "refId": "B"
@@ -973,9 +1272,9 @@
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 43,
-        "w": 8,
-        "h": 5
+        "y": 80,
+        "w": 24,
+        "h": 6
       },
       "description": "Manufacturer endurance estimate; reported 0% is rounded, not proof of an unused drive. This value may exceed 100%. It is not a countdown to failure.",
       "datasource": {
@@ -998,8 +1297,8 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "smartctl_device_percentage_used{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}}",
+          "expr": "(smartctl_device_percentage_used{job=\"smartctl-exporter\",device=~\".*\"}) * on(device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}}",
           "range": false,
           "instant": true,
           "refId": "A"
@@ -1026,10 +1325,10 @@
       "title": "NVMe Available Spare",
       "type": "stat",
       "gridPos": {
-        "x": 8,
-        "y": 43,
-        "w": 8,
-        "h": 5
+        "x": 0,
+        "y": 86,
+        "w": 24,
+        "h": 6
       },
       "description": "Compare remaining spare capacity with the drive-reported threshold. No generic spare threshold is substituted.",
       "datasource": {
@@ -1052,16 +1351,16 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "smartctl_device_available_spare{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}} \u00b7 available",
+          "expr": "(smartctl_device_available_spare{job=\"smartctl-exporter\",device=~\".*\"}) * on(device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} · available",
           "range": false,
           "instant": true,
           "refId": "A"
         },
         {
           "editorMode": "code",
-          "expr": "smartctl_device_available_spare_threshold{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}} \u00b7 threshold",
+          "expr": "(smartctl_device_available_spare_threshold{job=\"smartctl-exporter\",device=~\".*\"}) * on(device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} · threshold",
           "range": false,
           "instant": true,
           "refId": "B"
@@ -1084,58 +1383,17 @@
       }
     },
     {
-      "id": 17,
-      "title": "NVMe Lifetime Writes",
-      "type": "stat",
+      "id": 150,
+      "title": "Filesystems",
+      "type": "row",
+      "collapsed": false,
       "gridPos": {
-        "x": 16,
-        "y": 43,
-        "w": 8,
-        "h": 5
+        "x": 0,
+        "y": 92,
+        "w": 24,
+        "h": 1
       },
-      "description": "Host bytes written over the drive lifetime. Not the current write rate or filesystem usage.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "bytes",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "smartctl_device_bytes_written{job=\"smartctl-exporter\",device=~\"$smart_device\"}",
-          "legendFormat": "{{device}}",
-          "range": false,
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": true
-        },
-        "textMode": "value_and_name",
-        "wideLayout": true
-      }
+      "panels": []
     },
     {
       "id": 18,
@@ -1143,8 +1401,8 @@
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 48,
-        "w": 12,
+        "y": 93,
+        "w": 24,
         "h": 8
       },
       "description": "Uses space available to ordinary processes, including the effect of reserved blocks. Filesystem selection is independent of the SMART drive filter.",
@@ -1180,7 +1438,7 @@
         {
           "editorMode": "code",
           "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=~\"$mountpoint\",fstype!=\"\"} / (node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=~\"$mountpoint\",fstype!=\"\"} > 0))",
-          "legendFormat": "{{mountpoint}} \u00b7 {{device}}",
+          "legendFormat": "{{mountpoint}} · {{device}}",
           "range": true,
           "instant": false,
           "refId": "A"
@@ -1207,9 +1465,9 @@
       "title": "Filesystem Inodes Used",
       "type": "timeseries",
       "gridPos": {
-        "x": 12,
-        "y": 48,
-        "w": 12,
+        "x": 0,
+        "y": 101,
+        "w": 24,
         "h": 8
       },
       "description": "An inode shortage can block new files even with free disk space. Filesystems without a positive inode count are omitted.",
@@ -1273,9 +1531,9 @@
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 56,
-        "w": 12,
-        "h": 5
+        "y": 109,
+        "w": 24,
+        "h": 6
       },
       "description": "",
       "datasource": {
@@ -1326,10 +1584,10 @@
       "title": "Filesystem Read-only State",
       "type": "stat",
       "gridPos": {
-        "x": 12,
-        "y": 56,
-        "w": 12,
-        "h": 5
+        "x": 0,
+        "y": 115,
+        "w": 24,
+        "h": 6
       },
       "description": "Read-only state reported by the kernel; some filesystems may intentionally be read-only.",
       "datasource": {
@@ -1403,67 +1661,80 @@
       }
     },
     {
-      "id": 22,
-      "title": "Disk Read / Write Throughput",
-      "type": "timeseries",
+      "id": 124,
+      "title": "Aggregate DAS Performance",
+      "type": "row",
+      "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 61,
-        "w": 12,
-        "h": 8
+        "y": 121,
+        "w": 24,
+        "h": 1
       },
+      "panels": []
+    },
+    {
+      "id": 125,
+      "title": "DAS Read / Write Throughput",
       "description": "",
+      "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "pluginVersion": "12.1.0",
+      "gridPos": {
+        "x": 0,
+        "y": 122,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(das) (rate(storage_disk_os_read_bytes_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"}) / 1e6",
+          "legendFormat": "{{das}} / read",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by(das) (rate(storage_disk_os_written_bytes_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"}) / 1e6",
+          "legendFormat": "{{das}} / write",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
+          "unit": "suffix: MB/s",
           "noValue": "No data",
-          "unit": "Bps",
-          "min": 0,
           "color": {
             "mode": "palette-classic"
           },
+          "min": 0,
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
             "fillOpacity": 8,
             "spanNulls": false,
             "showPoints": "never",
-            "axisPlacement": "auto",
             "stacking": {
               "mode": "none",
               "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
             }
           }
         },
         "overrides": []
       },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "rate(node_disk_read_bytes_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval])",
-          "legendFormat": "{{device}} \u00b7 read",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        },
-        {
-          "editorMode": "code",
-          "expr": "rate(node_disk_written_bytes_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval])",
-          "legendFormat": "{{device}} \u00b7 write",
-          "range": true,
-          "instant": false,
-          "refId": "B"
-        }
-      ],
       "options": {
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "showLegend": true,
           "calcs": [
             "lastNotNull",
             "max"
@@ -1476,67 +1747,132 @@
       }
     },
     {
-      "id": 23,
-      "title": "Disk Read / Write Operations",
+      "id": 126,
+      "title": "DAS Combined Throughput",
+      "description": "Detected DAS HDDs only. Nominal 10 Gbps USB = 1250 MB/s before overhead, not a guaranteed achievable transfer rate. Check Detected Drives for partial totals.",
       "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 61,
-        "w": 12,
-        "h": 8
-      },
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "pluginVersion": "12.1.0",
+      "gridPos": {
+        "x": 12,
+        "y": 122,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by(das) (rate(storage_disk_os_read_bytes_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"}) + sum by(das) (rate(storage_disk_os_written_bytes_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"})) / 1e6",
+          "legendFormat": "{{das}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
+          "unit": "suffix: MB/s",
           "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 127,
+      "title": "DAS Read / Write IOPS",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 130,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(das) (rate(storage_disk_os_reads_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"})",
+          "legendFormat": "{{das}} / read",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by(das) (rate(storage_disk_os_writes_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"})",
+          "legendFormat": "{{das}} / write",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
           "unit": "iops",
-          "min": 0,
+          "noValue": "No data",
           "color": {
             "mode": "palette-classic"
           },
+          "min": 0,
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
             "fillOpacity": 8,
             "spanNulls": false,
             "showPoints": "never",
-            "axisPlacement": "auto",
             "stacking": {
               "mode": "none",
               "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
             }
           }
         },
         "overrides": []
       },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "rate(node_disk_reads_completed_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval])",
-          "legendFormat": "{{device}} \u00b7 read",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        },
-        {
-          "editorMode": "code",
-          "expr": "rate(node_disk_writes_completed_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval])",
-          "legendFormat": "{{device}} \u00b7 write",
-          "range": true,
-          "instant": false,
-          "refId": "B"
-        }
-      ],
       "options": {
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "showLegend": true,
           "calcs": [
             "lastNotNull",
             "max"
@@ -1549,132 +1885,882 @@
       }
     },
     {
-      "id": 24,
-      "title": "Average Disk I/O Latency",
+      "id": 128,
+      "title": "DAS Operation-Weighted Latency",
+      "description": "",
       "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 69,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Average time per completed read/write operation. Idle intervals with no completed operations are omitted, not shown as zero latency.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "pluginVersion": "12.1.0",
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "No data",
-          "unit": "ms",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false,
-            "showPoints": "never",
-            "axisPlacement": "auto",
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "1000 * rate(node_disk_read_time_seconds_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval]) / (rate(node_disk_reads_completed_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval]) > 0)",
-          "legendFormat": "{{device}} \u00b7 read",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        },
-        {
-          "editorMode": "code",
-          "expr": "1000 * rate(node_disk_write_time_seconds_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval]) / (rate(node_disk_writes_completed_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval]) > 0)",
-          "legendFormat": "{{device}} \u00b7 write",
-          "range": true,
-          "instant": false,
-          "refId": "B"
-        }
-      ],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 25,
-      "title": "Disk Busy Time",
-      "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 69,
+        "y": 130,
         "w": 12,
         "h": 8
       },
-      "description": "Percentage of time with I/O activity. This is not a complete saturation measure for parallel NVMe devices. Interpret alongside latency and throughput.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "pluginVersion": "12.1.0",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * sum by(das) (rate(storage_disk_os_read_time_seconds_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"}) / (sum by(das) (rate(storage_disk_os_reads_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"}) > 0)",
+          "legendFormat": "{{das}} / read",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "1000 * sum by(das) (rate(storage_disk_os_write_time_seconds_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"}) / (sum by(das) (rate(storage_disk_os_writes_total{das=~\"$das\"}[$__rate_interval]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"}) > 0)",
+          "legendFormat": "{{das}} / write",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
+          "unit": "ms",
           "noValue": "No data",
-          "unit": "percent",
-          "min": 0,
           "color": {
             "mode": "palette-classic"
           },
+          "min": 0,
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
             "fillOpacity": 8,
             "spanNulls": false,
             "showPoints": "never",
-            "axisPlacement": "auto",
             "stacking": {
               "mode": "none",
               "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
             }
           }
         },
         "overrides": []
       },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "100 * rate(node_disk_io_time_seconds_total{job=\"node-exporter\",device=~\"$io_device\"}[$__rate_interval])",
-          "legendFormat": "{{device}}",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        }
-      ],
       "options": {
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 129,
+      "title": "DAS Data During Selected Range",
+      "description": "Estimated from available OS history, not SMART lifetime totals. Counter resets are handled; unobserved gaps are not recovered.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 138,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(das) (increase(storage_disk_os_read_bytes_total{das=~\"$das\"}[$__range]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"})",
+          "legendFormat": "{{das}} / read",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by(das) (increase(storage_disk_os_written_bytes_total{das=~\"$das\"}[$__range]) and on(serial,das,wwn) storage_drive_info{is_das=\"true\"})",
+          "legendFormat": "{{das}} / write",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 130,
+      "title": "Individual Disk Performance",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 143,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 131,
+      "title": "Disk Read / Write Throughput",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 144,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(storage_disk_os_read_bytes_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval]) / 1e6",
+          "legendFormat": "{{serial}} / read",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(storage_disk_os_written_bytes_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval]) / 1e6",
+          "legendFormat": "{{serial}} / write",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: MB/s",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 132,
+      "title": "Disk Read / Write IOPS",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 144,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(storage_disk_os_reads_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval])",
+          "legendFormat": "{{serial}} / read",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(storage_disk_os_writes_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval])",
+          "legendFormat": "{{serial}} / write",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "iops",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 133,
+      "title": "Disk Average Read / Write Latency",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 152,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * rate(storage_disk_os_read_time_seconds_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval]) / (rate(storage_disk_os_reads_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval]) > 0)",
+          "legendFormat": "{{serial}} / read",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "1000 * rate(storage_disk_os_write_time_seconds_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval]) / (rate(storage_disk_os_writes_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval]) > 0)",
+          "legendFormat": "{{serial}} / write",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 134,
+      "title": "Disk Busy Time",
+      "description": "Activity percentage, not definitive proof of saturation. Percentages are never summed across disks.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 152,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * rate(storage_disk_os_busy_seconds_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval])",
+          "legendFormat": "{{serial}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 135,
+      "title": "Disk Average I/O Queue Depth",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 160,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(storage_disk_os_weighted_io_seconds_total{das=~\"$das\",serial=~\"$disk\"}[$__rate_interval])",
+          "legendFormat": "{{serial}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 136,
+      "title": "Disk Data During Selected Range",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 160,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(storage_disk_os_read_bytes_total{das=~\"$das\",serial=~\"$disk\"}[$__range])",
+          "legendFormat": "{{serial}} / read",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "increase(storage_disk_os_written_bytes_total{das=~\"$das\",serial=~\"$disk\"}[$__range])",
+          "legendFormat": "{{serial}} / write",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 143,
+      "title": "Drive Lifetime Statistics",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 168,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 144,
+      "title": "Drive Power-on Hours",
+      "description": " Last accepted SMART reading; physical-read freshness is not measured.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 169,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((smartctl_device_power_on_seconds{job=\"smartctl-exporter\"} / 3600) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\"} * 0 - 1) unless on(serial,das,wwn) ((smartctl_device_power_on_seconds{job=\"smartctl-exporter\"} / 3600) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}))",
+          "legendFormat": "{{serial}}",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: h",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unavailable",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 145,
+      "title": "Drive Power Cycles",
+      "description": " Last accepted SMART reading; physical-read freshness is not measured.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 174,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((smartctl_device_power_cycle_count{job=\"smartctl-exporter\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\"} * 0 - 1) unless on(serial,das,wwn) ((smartctl_device_power_cycle_count{job=\"smartctl-exporter\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}))",
+          "legendFormat": "{{serial}}",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unavailable",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 146,
+      "title": "Drive Lifetime Reads",
+      "description": "Last accepted lifetime reads. NVMe uses native bytes; these Seagate HDDs use attribute 242 multiplied by logical sector size, not physical sector size.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 179,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(((smartctl_device_bytes_read{job=\"smartctl-exporter\"}) or on(instance,device) ((sum by(instance,device) (smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=\"242\",attribute_value_type=\"raw\"}) * on(instance,device) smartctl_device_block_size{job=\"smartctl-exporter\",blocks_type=\"logical\"}) and on(instance,device) smartctl_device{job=\"smartctl-exporter\",model_name=~\"ST16000NT001.*\"})) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\"} * 0 - 1) unless on(serial,das,wwn) (((smartctl_device_bytes_read{job=\"smartctl-exporter\"}) or on(instance,device) ((sum by(instance,device) (smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=\"242\",attribute_value_type=\"raw\"}) * on(instance,device) smartctl_device_block_size{job=\"smartctl-exporter\",blocks_type=\"logical\"}) and on(instance,device) smartctl_device{job=\"smartctl-exporter\",model_name=~\"ST16000NT001.*\"})) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}))",
+          "legendFormat": "{{serial}}",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unavailable",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 147,
+      "title": "Drive Lifetime Writes",
+      "description": "Last accepted lifetime writes. NVMe uses native bytes; these Seagate HDDs use attribute 241 multiplied by logical sector size, not physical sector size.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 184,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(((smartctl_device_bytes_written{job=\"smartctl-exporter\"}) or on(instance,device) ((sum by(instance,device) (smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=\"241\",attribute_value_type=\"raw\"}) * on(instance,device) smartctl_device_block_size{job=\"smartctl-exporter\",blocks_type=\"logical\"}) and on(instance,device) smartctl_device{job=\"smartctl-exporter\",model_name=~\"ST16000NT001.*\"})) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}) or ((storage_drive_info{das=~\"$das\",serial=~\"$disk\"} * 0 - 1) unless on(serial,das,wwn) (((smartctl_device_bytes_written{job=\"smartctl-exporter\"}) or on(instance,device) ((sum by(instance,device) (smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=\"241\",attribute_value_type=\"raw\"}) * on(instance,device) smartctl_device_block_size{job=\"smartctl-exporter\",blocks_type=\"logical\"}) and on(instance,device) smartctl_device{job=\"smartctl-exporter\",model_name=~\"ST16000NT001.*\"})) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}))",
+          "legendFormat": "{{serial}}",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unavailable",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 148,
+      "title": "HDD Mechanical Lifetime Counters",
+      "description": "HDD-only: 192 power-off retracts; 193 load cycles. Not applicable to NVMe; unavailable sleeping-drive intervals are not zero-filled. Last accepted SMART reading; physical-read freshness is not measured.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 189,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"192|193\",attribute_value_type=\"raw\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{das=~\"$das\",serial=~\"$disk\"}",
+          "legendFormat": "{{serial}} / attribute {{attribute_id}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
           "calcs": [
             "lastNotNull",
             "max"
@@ -1690,64 +2776,58 @@
   "templating": {
     "list": [
       {
-        "name": "smart_device",
-        "label": "SMART device",
+        "name": "das",
+        "label": "Storage group",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(smartctl_device{job=\"smartctl-exporter\"}, device)",
         "query": {
-          "query": "label_values(smartctl_device{job=\"smartctl-exporter\"}, device)",
-          "refId": "smart_device-query"
+          "query": "label_values(storage_drive_info, das)",
+          "refId": "das"
         },
+        "definition": "label_values(storage_drive_info, das)",
         "refresh": 1,
         "sort": 1,
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
         "current": {
-          "selected": true,
           "text": [
             "All"
           ],
           "value": [
             "$__all"
           ]
-        },
-        "options": [],
-        "regex": ""
+        }
       },
       {
-        "name": "io_device",
-        "label": "Ubuntu I/O disk",
+        "name": "disk",
+        "label": "Drive",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(node_disk_info{job=\"node-exporter\",device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}, device)",
         "query": {
-          "query": "label_values(node_disk_info{job=\"node-exporter\",device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}, device)",
-          "refId": "io_device-query"
+          "query": "label_values(storage_drive_info{das=~\"$das\"}, serial)",
+          "refId": "disk"
         },
+        "definition": "label_values(storage_drive_info{das=~\"$das\"}, serial)",
         "refresh": 1,
         "sort": 1,
         "multi": true,
         "includeAll": true,
-        "allValue": "sd[a-z]+|nvme[0-9]+n[0-9]+",
+        "allValue": ".*",
         "current": {
-          "selected": true,
           "text": [
             "All"
           ],
           "value": [
             "$__all"
           ]
-        },
-        "options": [],
-        "regex": ""
+        }
       },
       {
         "name": "mountpoint",

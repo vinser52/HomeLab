@@ -64,7 +64,9 @@ applications/monitoring/config/
 
 Grafana provisioning config creates the Prometheus datasource and loads committed dashboards from `applications/monitoring/config/grafana/dashboards/`.
 
-Initial dashboards:
+Storage dashboard, recording-rule, and alert-rule configuration is maintained directly in Git. See [Storage Monitoring](../../docs/storage-monitoring.md#deployment-and-validation) for maintenance and validation.
+
+Dashboards:
 
 | Dashboard | Purpose |
 | --- | --- |
@@ -97,165 +99,99 @@ monitoring stack.
 
 ## Storage Metrics
 
-`Storage Overview` combines smartctl-exporter v0.15.0 with the existing
-node-exporter. This reuses Prometheus history and the existing Grafana UI
-instead of adding another disk dashboard or database. It creates no new state
-directory, public hostname, or LAN port.
+`Storage Overview` uses unmodified smartctl-exporter v0.15.0 and node-exporter.
+Collection is managed by Docker Compose. The dashboard focuses on the internal
+Samsung NVMe SSD and four TerraMaster DAS HDDs; the standalone USB test drive is
+outside its inventory.
 
-The exporter automatically discovers supported drives at startup and rescans
-every five minutes. No per-drive `.env` settings or Compose device mappings
-are needed. The initial test inventory is one NVMe SSD and one USB-connected
-SATA HDD; adding or removing a USB HDD does not require a container restart.
-Allow up to five minutes for rediscovery plus one minute for a Prometheus
-scrape. Confirm this behavior on the actual Ubuntu host and USB bridge.
+### Inventory And Device Access
 
-The exporter polls drive health every five minutes; Prometheus scrapes cached
-metrics every minute. `--smartctl.powermode-check=standby` asks smartctl to skip
-sleeping HDDs. Discovery itself can probe devices, so verify that both polling
-and rescanning preserve standby on the actual USB bridge before relying on
-spindown. An NVMe has no HDD spindown behavior.
+`config/prometheus/storage-recording-rules.json` discovers internal NVMe
+namespaces and DAS HDDs from native device metadata. The DAS is selected by its
+USB connection path, not disk serials; moving it to another host port requires
+checking the selector. Serials and WWNs are runtime labels, not repository
+configuration. Replacing a disk does not require updating a serial list.
 
-### Device Access And Identity
+smartctl-exporter discovers devices at startup and uses its default intervals:
+SMART polling every 60 seconds and device rescanning every ten minutes.
+Prometheus scrapes its cached metrics every minute. Automatic discovery can
+include other drives without adding them to Storage Overview. The standby
+safeguard remains enabled, but discovery/bridge behavior is hardware-dependent.
 
-Automatic discovery uses a read-only bind mount of the host's live `/dev`
-directory. Device nodes and by-id symlinks created after container startup
-are visible immediately. Docker device-cgroup rules grant read access to
-block devices and character devices, including future devices. Character
-access is needed because smartctl discovers NVMe controllers as character
-devices with a major number dynamically assigned by Linux. This intentionally
-allows broader hardware access than a fixed per-disk allowlist; it is the
-collector-specific exception that enables automatic discovery and USB hotplug.
-A read-only device-directory mount does not by itself restrict device ioctls.
+The exporter retains its existing read-only live `/dev` mount, read-access
+device-cgroup rules, root user, and `SYS_RAWIO`/`SYS_ADMIN` capabilities.
+These permit SATA passthrough, NVMe ioctls, and discovery of newly attached devices.
+A read-only mount does not prohibit all hardware ioctls; this container is trusted
+host-hardware software. It does not use privileged mode, the Docker socket, host
+networking, or host PID visibility. No additional device permissions were added.
 
-The collector runs as root with only `SYS_RAWIO` for SATA passthrough and
-`SYS_ADMIN` for NVMe admin ioctls. `SYS_ADMIN` is a broad capability; combined
-with raw device visibility, this collector must be treated as trusted host
-hardware software. All other capabilities are dropped. The process issues
-SMART read commands; the cgroup additions grant no device write or mknod
-permissions. These restrictions do not make arbitrary hardware ioctls harmless.
-The container filesystem is read-only, privilege escalation is disabled, and
-there is no Docker socket, host network, host PID namespace, or privileged mode.
+node-exporter reads host udev information through its existing read-only host
+mount. Recording rules carry discovered serial/WWN identity into I/O metrics,
+avoiding hardcoded `sda` names. DAS aggregates include only HDDs on the selected
+DAS path. NVMe and DAS drives share the Storage group/Drive filters; filesystem
+selection remains independent.
 
-`--smartctl.scan-device-type=by-id` prefers stable SATA/USB by-id paths where
-available and smartctl avoids duplicate paths to the same SATA disk. On Linux,
-NVMe discovery still uses controller paths such as `/dev/nvme0`. A missing
-by-id link can also result in a SATA drive being identified by its kernel name.
-The dashboard exposes model, serial, and firmware so the actual identity can
-be checked after a reconnect or drive replacement. USB enclosure identifiers
-can be reused across disks; check the serial reported by the drive too.
-Changing labels starts separate history, while a reused kernel or enclosure
-label can mix a replacement disk's history with its predecessor. This initial
-integration does not rewrite all metric labels to embed the drive serial.
+### Dashboard And Alerts
 
-If `SMARTCTL_NVME_DEVICE` or `SMARTCTL_USB_DEVICE` was previously added to the
-server's local `.env`, it is now unused and can be removed. An absent test HDD
-no longer prevents the exporter from starting. When the TerraMaster D4-320
-arrives, verify SMART passthrough for each drive and confirm that they are
-discovered automatically; there is no device list to extend.
+The dashboard keeps collection status, inventory, group drive counts, SMART health,
+temperatures, ATA sector/error attributes, NVMe health/endurance/spare, filesystems,
+DAS and individual-disk performance, and lifetime statistics.
 
-### Reading The Dashboard
+- SMART health is the manufacturer's last accepted assessment, not a guarantee
+  that every historical error counter is zero.
+- ATA error panels use raw attributes 5/10/187/197/198/199 as appropriate.
+  Pending sectors are a gauge, not a monotonic event counter.
+- Seagate attribute 188 is decoded into three unsigned 16-bit words by recording
+  rules, not a Python parser. Attribute 200 is a vendor pressure limit, not a
+  helium percentage.
+- NVMe lifetime bytes are native exporter values. For the configured Seagate
+  HDDs, lifetime LBA counts are multiplied by logical, not physical, block size.
+- Missing snapshot data is Unavailable, never a fabricated Passed or zero.
+  Estimated increases need two samples and only describe available history.
+- HDD temperature thresholds remain 45 C warning and 50 C critical. They do
+  not apply to the NVMe SSD.
 
-- SMART, Ubuntu I/O disk, and filesystem selectors are independent. For example,
-  SMART may use `nvme0` while disk I/O uses `nvme0n1`, and filesystems may be on
-  partitions or logical volumes. This dashboard does not infer that mapping.
-- The SMART pass/fail result is the manufacturer's assessment, not a summary of
-  all error history. ATA attributes 5/197/198 show reallocated, pending, and
-  offline-uncorrectable sectors; attributes 187/199 and the ATA error log show
-  historical uncorrectable/interface errors. Vendor-specific raw read/seek-rate
-  values are deliberately omitted from generic failure indicators.
-- Historical error totals and new-error estimates are separate. The latter use
-  `increase()` on monotonic event totals over the selected range, require two
-  samples, and can be extrapolated. They only cover observed monitoring history;
-  an existing nonzero lifetime total is not counted as a new event at startup.
-- NVMe panels show critical warnings, endurance used, spare capacity alongside
-  the drive's own spare threshold, lifetime writes, media errors, and error-log
-  entries. Endurance percentage is not a remaining-life guarantee.
-- Filesystem capacity uses bytes available to normal processes. Inode usage and
-  read-only state are separate checks. Disk busy time is an activity measure;
-  NVMe saturation also needs latency/throughput context. Idle periods have no
-  average I/O latency instead of a misleading zero.
-- Missing metrics remain `No data`; an ATA-only or NVMe-only panel being empty
-  for the other drive type is expected. No shared temperature threshold is
-  assumed for HDDs and NVMe drives.
+Eight Grafana rules cover HDD temperatures, SMART failure, low storage-group
+drive counts, pending/uncorrectable sectors, new ATA errors, and command-timeout
+fields. Notification delivery remains unconfigured.
 
-**Collection limitation:** v0.15.0 retains its last accepted SMART JSON when a
-later read fails or a disk is in standby. `up`, cached device inventory, SMART
-status, and the cached smartctl return code do not prove freshness or detect
-every read failure. Automatic rescanning removes drives that are no longer
-found, but cached readings can persist until that rescan or while an
-unresponsive drive still appears in the scan. The dashboard states the caching
-limitation and shows a separate Ubuntu-visible disk count from node-exporter.
-Check `node_disk_info` and exporter logs after unplugging a test disk; do not
-treat retained SMART values as fresh readings. This initial integration does
-not provide reliable per-drive freshness alerts.
+Expected counts are four DAS HDDs and at least one internal NVMe namespace.
+Count checks cannot identify a specific missing drive or detect a same-count
+replacement. A disconnected drive disappears from the discovered Drive filter.
 
-The stock v0.15.0 collector does not request self-test logs and does not expose
-the NVMe unsafe-shutdown count. Those fields are intentionally absent from the
-dashboard. Self-test scheduling, self-test result collection, alert rules, and
-notification delivery are deferred; dashboard colors do not send alerts.
+**Accepted limitation:** exporter HTTP availability, cached SMART status, and
+cached smartctl exit status do not prove a successful recent physical read.
+v0.15.0 can retain previous readings after failures. Disk presence only confirms
+that Linux sees a discovered serial/WWN; it does not prove SMART access.
+Inspect exporter logs and host smartd warnings for failures. There are no
+physical-read freshness, sleep-state, detailed self-test, or kernel-transport
+panels/alerts in this design.
+
+SMART test scheduling and ZFS maintenance belong to the Ubuntu host, separately
+from Docker monitoring. This deployment does not configure or start either.
 
 ### Storage Deployment And Validation
 
-Run on Ubuntu after updating the checkout. No per-drive environment settings
-are required:
+See [Storage Monitoring](../../docs/storage-monitoring.md) for deployment and
+rollback. Configuration is directly maintained in Git.
+
+On the Ubuntu server:
 
 ```bash
 docker compose config --quiet
-docker compose up -d --force-recreate smartctl-exporter
+docker compose up -d --no-deps --force-recreate smartctl-exporter node-exporter prometheus
+docker compose restart grafana
 docker compose exec prometheus promtool check config /etc/prometheus/prometheus.yaml
-docker compose up -d --force-recreate prometheus
+docker compose exec prometheus promtool check rules /etc/prometheus/storage-recording-rules.json
 docker compose logs --tail=100 smartctl-exporter
-docker compose exec prometheus promtool query instant http://localhost:9090 'up{job="smartctl-exporter"}'
-docker compose exec prometheus promtool query instant http://localhost:9090 'smartctl_device'
-docker compose exec prometheus promtool query instant http://localhost:9090 'smartctl_device_temperature{temperature_type="current"}'
-docker compose exec prometheus promtool query instant http://localhost:9090 'smartctl_device_attribute{attribute_value_type="raw",attribute_id=~"5|187|197|198|199"}'
-docker compose exec prometheus promtool query instant http://localhost:9090 'smartctl_device_media_errors'
+docker compose exec prometheus promtool query instant http://localhost:9090 'up{job=~"smartctl-exporter|node-exporter"}'
+docker compose exec prometheus promtool query instant http://localhost:9090 'storage_group_detected_drives'
 ```
 
-Wait for the first successful scrape (up to a minute after startup).
-`smartctl_device` should identify the expected models/serials. Compare exporter
-readings with the host SMART reports, not just `up=1`. Inspect the actual
-container scan without maintaining a manual list:
-
-```bash
-docker compose exec smartctl-exporter smartctl --scan-open -d by-id
-```
-
-For direct access checks, use the paths and types returned by that scan:
-`docker compose exec smartctl-exporter smartctl -a -d <type> <path>`.
-If a USB adapter is reported as `scsi`, confirm that smartctl's automatic type
-handling returns the ATA attributes, as it does on the host; exporter v0.15.0
-uses automatic type detection for such scanned devices.
-
-If device permissions fail, inspect these commands and container logs before
-adding access. Keep `privileged: true` disabled while diagnosing the specific
-device access failure. A nonzero smartctl exit code can also report historical
-errors; interpret its bitmask and output before diagnosing permissions.
-
-Test automatic discovery with the nonessential USB test HDD after initial
-readings are verified. Stop any applications using that HDD and unmount its
-filesystems before disconnecting it. Record the exporter container ID, remove
-the HDD, wait for the next rescan/scrape, and check that its `smartctl_device`
-series disappears from an instant query. Reconnect it, wait again, and confirm
-that the expected model/serial returns without recreating the container:
-
-```bash
-docker compose ps -q smartctl-exporter
-docker compose logs --since=10m smartctl-exporter
-docker compose exec prometheus promtool query instant http://localhost:9090 'smartctl_device'
-```
-
-The container ID should stay unchanged. Test standby separately from hotplug;
-a sleeping HDD may legitimately keep cached values rather than disappearing.
-Do not consider hotplug verified solely because Compose validation passes.
-
-Grafana's existing file provisioning loads `Storage Overview` without a new
-datasource. Allow its provisioning scan to run, then open
-`https://grafana.home.arpa/d/homelab-storage`. If it is not loaded, restart only
-Grafana with `docker compose restart grafana`. Rate panels need several host
-samples. New-error estimates need at least two SMART samples; verify a
-five-minute refresh before considering the collector tested. No stress test,
-benchmark, or drive self-test is started by deployment.
+Allow startup, the first scrape, and recording-rule evaluation before checking
+results. Expect four DAS HDDs and the internal NVMe. Confirm discovered inventory,
+group counts, and the DAS aggregate in Grafana. No physical hotplug, benchmark, or
+drive self-test is required for validation.
 
 ## Container Metrics
 

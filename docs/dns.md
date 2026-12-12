@@ -76,7 +76,7 @@ The Technitium Web UI is available through Caddy:
 https://dns.home.arpa
 ```
 
-Direct access to `http://192.168.178.2:5380` is no longer expected once Caddy is running. The Technitium Web UI is published through Caddy over LAN-only HTTPS using Caddy's internal CA.
+Access the Technitium Web UI through Caddy over LAN-only HTTPS using Caddy's internal CA, not directly at `http://192.168.178.2:5380`.
 
 ## Homepage Widget Token
 

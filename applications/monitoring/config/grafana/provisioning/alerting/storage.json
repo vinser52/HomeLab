@@ -1,0 +1,691 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "Storage Health",
+      "folder": "HomeLab",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "storage-temperature-warning",
+          "title": "HDD Temperature Warning",
+          "condition": "B",
+          "for": "5m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "labels": {
+            "severity": "warning",
+            "component": "storage"
+          },
+          "annotations": {
+            "summary": "HDD Temperature Warning: {{ $labels.serial }} {{ $labels.das }}",
+            "description": "Uses native exporter readings, which may be cached after failed disk reads. Inspect Storage Overview and exporter logs. Notification delivery is not configured.",
+            "__dashboardUid__": "homelab-storage",
+            "__panelId__": "107"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "expr": "((smartctl_device_temperature{job=\"smartctl-exporter\",temperature_type=\"current\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info >= bool 45) and on(serial,das,wwn) storage_drive_info{kind=\"hdd\"}",
+                "instant": true,
+                "range": false,
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "storage-temperature-critical",
+          "title": "HDD Temperature Critical",
+          "condition": "B",
+          "for": "2m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "labels": {
+            "severity": "critical",
+            "component": "storage"
+          },
+          "annotations": {
+            "summary": "HDD Temperature Critical: {{ $labels.serial }} {{ $labels.das }}",
+            "description": "Uses native exporter readings, which may be cached after failed disk reads. Inspect Storage Overview and exporter logs. Notification delivery is not configured.",
+            "__dashboardUid__": "homelab-storage",
+            "__panelId__": "107"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "expr": "((smartctl_device_temperature{job=\"smartctl-exporter\",temperature_type=\"current\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info >= bool 50) and on(serial,das,wwn) storage_drive_info{kind=\"hdd\"}",
+                "instant": true,
+                "range": false,
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "storage-smart-failed",
+          "title": "Drive SMART Health Failure",
+          "condition": "B",
+          "for": "2m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "labels": {
+            "severity": "critical",
+            "component": "storage"
+          },
+          "annotations": {
+            "summary": "Drive SMART Health Failure: {{ $labels.serial }} {{ $labels.das }}",
+            "description": "Uses native exporter readings, which may be cached after failed disk reads. Inspect Storage Overview and exporter logs. Notification delivery is not configured.",
+            "__dashboardUid__": "homelab-storage",
+            "__panelId__": "103"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "expr": "((smartctl_device_smart_status{job=\"smartctl-exporter\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info == bool 0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "storage-missing",
+          "title": "Storage Group Drive Count Low",
+          "condition": "B",
+          "for": "2m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "labels": {
+            "severity": "critical",
+            "component": "storage"
+          },
+          "annotations": {
+            "summary": "Storage drive count below expectation: {{ $labels.das }}",
+            "description": "Counts discovered OS drives: four DAS HDDs and at least one internal NVMe namespace are expected. This cannot identify a missing drive or detect a same-count replacement. Check the DAS connection path and node-exporter.",
+            "__dashboardUid__": "homelab-storage",
+            "__panelId__": "101"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "expr": "storage_group_detected_drives < bool on(das) storage_group_expected_drives",
+                "instant": true,
+                "range": false,
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "storage-pending",
+          "title": "HDD Pending Sectors",
+          "condition": "B",
+          "for": "2m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "labels": {
+            "severity": "critical",
+            "component": "storage"
+          },
+          "annotations": {
+            "summary": "HDD Pending Sectors: {{ $labels.serial }} {{ $labels.das }}",
+            "description": "Uses native exporter readings, which may be cached after failed disk reads. Inspect Storage Overview and exporter logs. Notification delivery is not configured.",
+            "__dashboardUid__": "homelab-storage",
+            "__panelId__": "111"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "expr": "((smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"197\",attribute_value_type=\"raw\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info > bool 0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "storage-offline",
+          "title": "HDD Offline Uncorrectable Sectors",
+          "condition": "B",
+          "for": "2m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "labels": {
+            "severity": "critical",
+            "component": "storage"
+          },
+          "annotations": {
+            "summary": "HDD Offline Uncorrectable Sectors: {{ $labels.serial }} {{ $labels.das }}",
+            "description": "Uses native exporter readings, which may be cached after failed disk reads. Inspect Storage Overview and exporter logs. Notification delivery is not configured.",
+            "__dashboardUid__": "homelab-storage",
+            "__panelId__": "111"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "expr": "((smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"198\",attribute_value_type=\"raw\"}) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info > bool 0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "storage-new-errors",
+          "title": "New HDD Reliability Errors",
+          "condition": "B",
+          "for": "1m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "labels": {
+            "severity": "warning",
+            "component": "storage"
+          },
+          "annotations": {
+            "summary": "New HDD Reliability Errors: {{ $labels.serial }} {{ $labels.das }}",
+            "description": "Uses native exporter readings, which may be cached after failed disk reads. Inspect Storage Overview and exporter logs. Notification delivery is not configured.",
+            "__dashboardUid__": "homelab-storage",
+            "__panelId__": "113"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "expr": "((increase(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=~\"5|10|187|199\",attribute_value_type=\"raw\"}[30m])) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info > bool 0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "storage-timeouts",
+          "title": "New HDD Command Timeout Fields",
+          "condition": "B",
+          "for": "1m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "labels": {
+            "severity": "warning",
+            "component": "storage"
+          },
+          "annotations": {
+            "summary": "New HDD Command Timeout Fields: {{ $labels.serial }} {{ $labels.das }}",
+            "description": "Uses native exporter readings, which may be cached after failed disk reads. Inspect Storage Overview and exporter logs. Notification delivery is not configured.",
+            "__dashboardUid__": "homelab-storage",
+            "__panelId__": "115"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "expr": "increase(storage_drive_command_timeout_word[30m]) > bool 0",
+                "instant": true,
+                "range": false,
+                "intervalMs": 15000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "deleteRules": [
+    {
+      "orgId": 1,
+      "uid": "storage-unreadable"
+    },
+    {
+      "orgId": 1,
+      "uid": "storage-stale"
+    },
+    {
+      "orgId": 1,
+      "uid": "storage-selftest"
+    },
+    {
+      "orgId": 1,
+      "uid": "storage-collector"
+    },
+    {
+      "orgId": 1,
+      "uid": "storage-journal"
+    },
+    {
+      "orgId": 1,
+      "uid": "storage-journal-gap"
+    },
+    {
+      "orgId": 1,
+      "uid": "storage-transport"
+    }
+  ]
+}

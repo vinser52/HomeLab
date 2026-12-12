@@ -64,6 +64,6 @@ Manual setup after deployment:
 
 Do not configure notifications or public/external status publishing yet.
 
-The previous read-only host filesystem mount is no longer needed by Homepage because disk metrics now come from Glances.
+Homepage receives disk metrics from Glances and does not mount the host filesystem.
 
 Docker socket access is intentionally not enabled. Docker integration can be added later if there is a real operational need.

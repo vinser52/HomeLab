@@ -41,7 +41,7 @@ ls -ld "${HOMELAB_STORAGE_DIR}/media/Movies" "${HOMELAB_STORAGE_DIR}/media/Serie
 find "${HOMELAB_STORAGE_DIR}/media/Series" -maxdepth 4 -type f | head -40
 ```
 
-The movie sample already uses `Movie Title (Year)/Movie Title (Year).mkv`. Russian names can be retained; review title matches during import. Series should have one folder per show and recognizable episode identifiers such as `S01E01`, optionally inside `Season 01` directories. The previous depth-limited listing did not reach episode files inside season folders, so verify these before importing.
+Movies should use `Movie Title (Year)/Movie Title (Year).mkv`. Russian names can be retained; review title matches during import. Series should have one folder per show and recognizable episode identifiers such as `S01E01`, optionally inside `Season 01` directories. Verify episode filenames before importing.
 
 Prepare only the new configuration directories:
 

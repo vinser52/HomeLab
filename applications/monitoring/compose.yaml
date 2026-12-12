@@ -43,6 +43,7 @@ services:
       - "homelab-server.home.arpa:host-gateway"
     volumes:
       - ./config/prometheus/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ./config/prometheus/storage-recording-rules.json:/etc/prometheus/storage-recording-rules.json:ro
       - ${HOMELAB_STATE_DIR:-/homelab/state}/prometheus/data:/prometheus
     networks:
       - proxy
@@ -141,10 +142,8 @@ services:
     user: "0:0"
     command:
       - --web.listen-address=:9633
-      - --smartctl.interval=5m
       - --smartctl.powermode-check=standby
       - --smartctl.scan
-      - --smartctl.rescan=5m
       # Prefer stable SATA/USB identifiers; NVMe discovery uses controller names.
       - --smartctl.scan-device-type=by-id
     expose:
@@ -182,6 +181,7 @@ services:
     pid: host
     command:
       - --path.rootfs=/host
+      - --path.udev.data=/host/run/udev/data
       - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+|var/lib/snapd/.+|var/snap/.+|snap/.+)($|/)
       - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$
     volumes:

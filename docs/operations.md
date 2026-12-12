@@ -39,9 +39,9 @@ Git is the source of truth for intended configuration. Runtime data and local se
 
 ## Storage Monitoring
 
-The `Storage Overview` dashboard uses smartctl-exporter for physical drive health and node-exporter for filesystems and disk I/O. Follow [Storage Metrics](../applications/monitoring/README.md#storage-metrics) before the first deployment: recreate the exporter to apply automatic discovery, validate/recreate Prometheus, and compare the discovered models and readings with host SMART reports. No per-drive `.env` settings are needed; obsolete `SMARTCTL_NVME_DEVICE` and `SMARTCTL_USB_DEVICE` entries can be removed.
+The `Storage Overview` dashboard uses smartctl-exporter for physical drive health and node-exporter for filesystems and disk I/O. Follow [Storage Metrics](../applications/monitoring/README.md#storage-metrics) for deployment and validation, and compare the discovered models and readings with host SMART reports. Drive discovery/grouping and expected group counts are configured in Prometheus recording rules.
 
-USB additions and removals should be discovered during the five-minute rescan cycle without a container restart. Verify this with the safely unmounted test HDD before relying on hotplug. When adding the TerraMaster enclosure, verify SMART passthrough and automatic discovery for each disk. By-id discovery prefers stable SATA/USB paths, but NVMe controller names and enclosure identifiers can be reused; check model/serial after replacement. Do not assume that `up=1` or a cached SMART Passed result proves current access. Rescanning removes absent drives, but cached values can remain during standby or read failure. Check Ubuntu's disk inventory and exporter logs. Self-tests and notifications are deferred.
+USB additions and removals should be discovered during the default ten-minute rescan cycle without a container restart. Never physically test hotplug during acceptance tests or active workloads. Storage Overview discovers internal NVMe and HDDs on the DAS USB connection path. Serials and WWNs come from runtime metrics. Expected counts are four DAS HDDs and at least one internal NVMe namespace; moving the DAS to another host port requires checking the path selector. Group counts and I/O use native node-exporter inventory; health and temperatures use native SMART metrics. Cached values, including the smartctl exit code, do not prove current SMART access. Use exporter logs and host smartd warnings for diagnosis. See [Storage Monitoring](storage-monitoring.md) for deployment, alert evaluation, and rollback. Notification delivery remains deferred. SMART test schedules and ZFS maintenance belong to the host and are not changed by monitoring deployment.
 
 ## Useful Commands
 
@@ -134,7 +134,7 @@ curl -I https://homepage.home.arpa
 
 Expected result: `dns.home.arpa`, `homepage.home.arpa`, `speedtest.home.arpa`, `glances.home.arpa`, `status.home.arpa`, `jellyfin.home.arpa`, and `grafana.home.arpa` resolve to `192.168.178.2`, Caddy answers on port `443`, and the Technitium Web UI, Homepage UI, OpenSpeedTest UI, Glances UI, Uptime Kuma UI, Jellyfin UI, and Grafana UI are reachable through Caddy.
 
-Direct access to `http://192.168.178.2:5380` is no longer expected. The Technitium Web UI is exposed only inside Docker and published through Caddy.
+The Technitium Web UI is exposed only inside Docker and published through Caddy, not directly at `http://192.168.178.2:5380`.
 
 OpenSpeedTest should be accessed through `https://speedtest.home.arpa`. It does not publish an HTTP port directly to the LAN.
 

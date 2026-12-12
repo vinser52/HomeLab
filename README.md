@@ -103,6 +103,10 @@ Caddy provides LAN-only HTTPS using its internal CA. Browsers will warn until th
 
 Storage monitoring automatically discovers NVMe and USB/SATA drives; no per-drive `.env` list is required. The collector uses broader read access to host devices for automatic discovery and USB hotplug. See [Storage Metrics](applications/monitoring/README.md#storage-metrics) for deployment, identity, hotplug verification, and caching limitations.
 
+Storage Overview focuses on the internal NVMe SSD and four DAS HDDs through one Storage group/Drive selection. Unmodified smartctl-exporter and node-exporter provide data; Prometheus rules discover drive identities and group DAS HDDs by their USB connection path. Last accepted SMART values may remain cached after failed reads; physical-read freshness, detailed self-tests, and kernel-transport monitoring are not included. Notification delivery is deferred. Host smartd and ZFS maintenance are managed independently. See [Storage Monitoring](docs/storage-monitoring.md) for deployment, validation, maintenance, and rollback.
+
+The storage dashboard, recording rules, and alert rules are maintained directly as Git-managed configuration.
+
 Before the first deployment of Prowlarr, Radarr, and Sonarr, follow [Media Management Setup](docs/media-management.md). In particular, set `HOMELAB_STORAGE_DIR` to the actual existing library location and create the new config directories with the configured UID/GID. The media bind mounts intentionally reject missing library directories.
 
 Run these commands on the Ubuntu HomeLab server:
@@ -187,7 +191,7 @@ Open Grafana through Caddy:
 https://grafana.home.arpa
 ```
 
-Direct access to `http://192.168.178.2:5380` is no longer expected once Caddy is running. DNS protocol traffic still goes directly to Technitium on `192.168.178.2:53/tcp` and `192.168.178.2:53/udp`.
+The Technitium Web UI is accessed through Caddy, not directly at `http://192.168.178.2:5380`. DNS protocol traffic goes directly to Technitium on `192.168.178.2:53/tcp` and `192.168.178.2:53/udp`.
 
 Caddy publishes HTTP on port `80` and HTTPS on port `443`. HTTPS is preferred for HomeLab web services. TLS uses Caddy's internal CA, not Let's Encrypt.
 

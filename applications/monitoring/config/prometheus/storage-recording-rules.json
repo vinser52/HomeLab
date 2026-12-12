@@ -1,0 +1,107 @@
+{
+  "groups": [
+    {
+      "name": "storage-native-metrics",
+      "interval": "15s",
+      "rules": [
+        {
+          "record": "storage_os_device_info",
+          "expr": "node_disk_info{job=\"node-exporter\",path=~\"pci-0000:00:0d[.]0-usb-0:3[.][1-4]:.*\",rotational=\"1\",serial!=\"\",wwn!=\"\"} and on(instance) (up{job=\"node-exporter\"} == 1)",
+          "labels": {
+            "das": "d4-320-1",
+            "kind": "hdd",
+            "is_das": "true"
+          }
+        },
+        {
+          "record": "storage_os_device_info",
+          "expr": "node_disk_info{job=\"node-exporter\",device=~\"nvme[0-9]+n[0-9]+\",serial!=\"\",wwn!=\"\"} and on(instance) (up{job=\"node-exporter\"} == 1)",
+          "labels": {
+            "das": "internal",
+            "kind": "nvme",
+            "is_das": "false"
+          }
+        },
+        {
+          "record": "storage_drive_info",
+          "expr": "max by(serial,wwn,das,kind,is_das) (storage_os_device_info)"
+        },
+        {
+          "record": "storage_smart_device_info",
+          "expr": "((label_replace(smartctl_device{job=\"smartctl-exporter\"}, \"serial\", \"$1\", \"serial_number\", \"(.+)\") * on(serial) group_left(das,wwn,kind) storage_drive_info) and on(serial,wwn) storage_os_device_info) and on(instance) (up{job=\"smartctl-exporter\"} == 1)"
+        },
+        {
+          "record": "storage_group_expected_drives",
+          "expr": "vector(4)",
+          "labels": {
+            "das": "d4-320-1"
+          }
+        },
+        {
+          "record": "storage_group_expected_drives",
+          "expr": "vector(1)",
+          "labels": {
+            "das": "internal"
+          }
+        },
+        {
+          "record": "storage_group_detected_drives",
+          "expr": "(count by(das) (storage_os_device_info) or on(das) (storage_group_expected_drives * 0)) and on() (up{job=\"node-exporter\"} == 1)"
+        },
+        {
+          "record": "storage_disk_os_read_bytes_total",
+          "expr": "sum by(instance,serial,das,wwn) (node_disk_read_bytes_total{job=\"node-exporter\"} * on(instance,device) group_left(serial,das,wwn) storage_os_device_info)"
+        },
+        {
+          "record": "storage_disk_os_written_bytes_total",
+          "expr": "sum by(instance,serial,das,wwn) (node_disk_written_bytes_total{job=\"node-exporter\"} * on(instance,device) group_left(serial,das,wwn) storage_os_device_info)"
+        },
+        {
+          "record": "storage_disk_os_reads_total",
+          "expr": "sum by(instance,serial,das,wwn) (node_disk_reads_completed_total{job=\"node-exporter\"} * on(instance,device) group_left(serial,das,wwn) storage_os_device_info)"
+        },
+        {
+          "record": "storage_disk_os_writes_total",
+          "expr": "sum by(instance,serial,das,wwn) (node_disk_writes_completed_total{job=\"node-exporter\"} * on(instance,device) group_left(serial,das,wwn) storage_os_device_info)"
+        },
+        {
+          "record": "storage_disk_os_read_time_seconds_total",
+          "expr": "sum by(instance,serial,das,wwn) (node_disk_read_time_seconds_total{job=\"node-exporter\"} * on(instance,device) group_left(serial,das,wwn) storage_os_device_info)"
+        },
+        {
+          "record": "storage_disk_os_write_time_seconds_total",
+          "expr": "sum by(instance,serial,das,wwn) (node_disk_write_time_seconds_total{job=\"node-exporter\"} * on(instance,device) group_left(serial,das,wwn) storage_os_device_info)"
+        },
+        {
+          "record": "storage_disk_os_busy_seconds_total",
+          "expr": "sum by(instance,serial,das,wwn) (node_disk_io_time_seconds_total{job=\"node-exporter\"} * on(instance,device) group_left(serial,das,wwn) storage_os_device_info)"
+        },
+        {
+          "record": "storage_disk_os_weighted_io_seconds_total",
+          "expr": "sum by(instance,serial,das,wwn) (node_disk_io_time_weighted_seconds_total{job=\"node-exporter\"} * on(instance,device) group_left(serial,das,wwn) storage_os_device_info)"
+        },
+        {
+          "record": "storage_drive_command_timeout_word",
+          "expr": "(floor(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=\"188\",attribute_value_type=\"raw\"} / 1) % 65536) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{kind=\"hdd\",model_name=~\"ST16000NT001.*\"}",
+          "labels": {
+            "word": "0"
+          }
+        },
+        {
+          "record": "storage_drive_command_timeout_word",
+          "expr": "(floor(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=\"188\",attribute_value_type=\"raw\"} / 65536) % 65536) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{kind=\"hdd\",model_name=~\"ST16000NT001.*\"}",
+          "labels": {
+            "word": "1"
+          }
+        },
+        {
+          "record": "storage_drive_command_timeout_word",
+          "expr": "(floor(smartctl_device_attribute{job=\"smartctl-exporter\",attribute_id=\"188\",attribute_value_type=\"raw\"} / 4294967296) % 65536) * on(instance,device) group_left(serial,das,wwn) storage_smart_device_info{kind=\"hdd\",model_name=~\"ST16000NT001.*\"}",
+          "labels": {
+            "word": "2"
+          }
+        }
+      ]
+    }
+  ]
+}
