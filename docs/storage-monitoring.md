@@ -3,7 +3,7 @@
 ## Architecture
 
 Storage is managed by the Ubuntu host. Docker monitoring observes it through
-unmodified smartctl-exporter v0.15.0 and node-exporter; Prometheus stores metrics
+unmodified smartctl-exporter v0.15.0, node-exporter, and zfs-exporter v2.5.2; Prometheus stores metrics
 and Grafana provisions Storage Overview (UID `homelab-storage`).
 
 Collection is managed by Docker Compose. Prometheus recording rules provide
@@ -73,6 +73,184 @@ displaying a fabricated zero.
 Notification delivery is still deferred. Host smartd runs independently;
 scheduled SMART tests and ZFS maintenance are separate host-administration work.
 Monitoring does not start, abort, or schedule tests.
+
+## ZFS Metrics
+
+### Deployment And Privileges
+
+[pdf/zfs_exporter v2.5.2](https://github.com/pdf/zfs_exporter/releases/tag/v2.5.2)
+(released 2026-11-15) was the latest stable release verified on 2026-12-14.
+The official image is `ghcr.io/pdf/zfs_exporter`; Compose pins the full release
+tag `v2.5.2`. The image supports `linux/amd64` and `linux/arm64`, with Docker
+selecting the host architecture.
+
+The service stays internal on `proxy` at `zfs-exporter:9134`, without a host port
+or Caddy route, and uses `restart: unless-stopped`. Prometheus scrapes every
+15 seconds with a 10-second timeout; the exporter collection deadline is 8 seconds.
+Only `tank` pool and filesystem properties are selected. Snapshot and volume
+collectors are disabled because this pool currently contains only filesystems.
+ARC and dataset I/O remain with node-exporter; physical SMART health remains
+with smartctl-exporter. No dashboards, recording rules, or alerts were changed.
+
+The container follows the [upstream Docker deployment](https://github.com/pdf/zfs_exporter/blob/v2.5.2/README.md#docker):
+
+- `/:/host:ro,rslave` supplies host ZFS binaries, libraries, and host filesystem
+  visibility. Slave propagation carries host unmounts into the container so it
+  does not retain mounts that prevent dataset destruction. It does not propagate
+  container mount changes back to the host.
+- `/dev/zfs:/dev/zfs:rw` permits ZFS control-device access without granting
+  device creation or mapping individual DAS block devices.
+- All capabilities are dropped except `SYS_CHROOT`, `SETUID`, and `SETGID`.
+  The exporter process runs as root to enter the chroot and drop credentials;
+  the host `zpool` and `zfs` commands run as `65534:65534` with no supplementary
+  groups. No host ZFS delegation or permissions were changed.
+- The container filesystem is read-only and `no-new-privileges` is enabled.
+  It uses neither privileged mode, host networking, host PID visibility, nor
+  the Docker socket. Read-only mounts do not make device ioctls read-only;
+  this remains trusted host-observation software.
+
+The image contains only the exporter and invokes the host's own tools using its
+`--host-root=/host` entrypoint. Deployment logs confirmed matching OpenZFS userland
+and kernel versions `2.4.1-1ubuntu5.1`.
+
+The repository, `/var/lib/docker`, and monitoring state reside on the host's
+ext4 NVMe root filesystem. No monitoring service depends on `tank` or on this
+exporter's health, and no new persistent state is needed. DAS loss can impair
+ZFS queries without making Prometheus or Grafana depend on a DAS mount.
+Physical failure behavior has not been tested; container separation cannot
+guarantee immunity from host kernel or device-driver stalls.
+
+### Actual Metric Coverage
+
+The running `/metrics` endpoint and Prometheus queries were inspected on
+2026-12-14. The table lists every enabled pool and dataset metric, rather than
+assuming all upstream properties are collected.
+
+| Category | Actual metric names | Coverage and limitations |
+| --- | --- | --- |
+| Pool health and availability | `zfs_pool_health`; existing `node_zfs_zpool_state` | Exporter codes: 0 ONLINE, 1 DEGRADED, 2 FAULTED, 3 OFFLINE, 4 UNAVAIL, 5 REMOVED, 6 SUSPENDED. Node state uses a `state` label and one-hot values. Neither cached exporter health nor HTTP `up` proves current pool availability. There is no dedicated pool-present/freshness metric. |
+| Pool capacity, allocation, fragmentation | `zfs_pool_size_bytes`, `zfs_pool_allocated_bytes`, `zfs_pool_free_bytes`, `zfs_pool_capacity_ratio`, `zfs_pool_fragmentation_ratio` | Ratios are fractions of 1, converted from ZFS percentages and retaining their precision limits. Pool size/free are raw pool accounting, not RAIDZ2 filesystem-usable space; use dataset availability for usable capacity. |
+| Dataset capacity and usage | `zfs_dataset_available_bytes`, `zfs_dataset_logical_used_bytes`, `zfs_dataset_quota_bytes`, `zfs_dataset_referenced_bytes`, `zfs_dataset_used_bytes`, `zfs_dataset_used_by_dataset_bytes`, `zfs_dataset_written_bytes` | Filesystem properties with `name`, `pool`, and `type` labels. Quota 0 means no quota. Parent usage can include descendants; summing all datasets double-counts space. `written_bytes` is a gauge since the previous snapshot, not an I/O counter. Snapshot/zvol metrics are not enabled. |
+| Dataset compression ratio | `zfs_dataset_compression_ratio` | Explicitly enabled. Upstream emits compressed/uncompressed, the reciprocal of the ZFS CLI multiplier: CLI 2.00x becomes 0.5. All current datasets report 1. |
+| Encryption key status | `zfs_dataset_keystatus` | Explicitly enabled: 0 none/not applicable, 1 available, 2 unavailable. All eight filesystem datasets currently report 1. This describes key loading, not encryption algorithm or key material. |
+| Vdev and disk health | None from zfs-exporter | No vdev topology or per-vdev/per-disk ZFS state. Existing `smartctl_device_smart_status` supplies physical SMART assessment, which is not ZFS vdev health. |
+| READ, WRITE, CKSUM errors | None | ZFS pool/vdev/disk error counts from `zpool status` are unsupported. SMART errors and ARC/L2ARC statistics are not substitutes. |
+| Permanent data errors | None | No permanent error count or damaged-file list. |
+| Scrub status, progress, results | None | No running/completed scrub state, percentage, byte progress, repaired bytes, errors, or last-scrub timestamps. |
+| Pool I/O statistics | None from zfs-exporter; existing `node_zfs_zpool_dataset_nread`, `node_zfs_zpool_dataset_nwritten`, `node_zfs_zpool_dataset_reads`, `node_zfs_zpool_dataset_writes` | Native node metrics supply per-dataset byte/operation counts. They are not pool/vdev `zpool iostat` statistics. No pool/vdev throughput, latency, or queue metrics are supplied by this exporter. |
+
+Exporter diagnostics present in both the endpoint and Prometheus:
+
+```text
+zfs_exporter_build_info
+zfs_scrape_collector_duration_seconds
+zfs_scrape_collector_success
+```
+
+Both collector diagnostics carry `collector="pool"` or
+`collector="dataset-filesystem"` during normal collection. Standard `go_*`,
+`process_*`, and `promhttp_*` exporter instrumentation is also exposed;
+Prometheus supplies `up` and `scrape_*` metrics itself.
+
+There are 18 `zfs_*` metric families and 83 series: six pool samples, nine
+properties for each of eight filesystems, four collector diagnostic samples,
+and one build sample. Filesystems observed:
+
+```text
+tank
+tank/backups
+tank/downloads
+tank/immich
+tank/media
+tank/shared
+tank/users
+tank/users/vinser52
+```
+
+The [pool collector](https://github.com/pdf/zfs_exporter/blob/v2.5.2/collector/pool.go)
+and [dataset collector](https://github.com/pdf/zfs_exporter/blob/v2.5.2/collector/dataset.go)
+only query selected `zpool get` / `zfs get` properties. They do not parse
+`zpool status` or `zpool iostat`. Compression and status encodings come from
+[transform.go](https://github.com/pdf/zfs_exporter/blob/v2.5.2/collector/transform.go).
+No workarounds for missing metrics are deployed.
+
+### Unavailable Pools, Caching, And Freshness
+
+The following is source review, not an induced DAS failure test. See
+[collector/zfs.go](https://github.com/pdf/zfs_exporter/blob/v2.5.2/collector/zfs.go),
+[collector/cache.go](https://github.com/pdf/zfs_exporter/blob/v2.5.2/collector/cache.go),
+and [zfs/hostroot_linux.go](https://github.com/pdf/zfs_exporter/blob/v2.5.2/zfs/hostroot_linux.go).
+
+- Each collection first lists pools. If `tank` is absent from a successful
+  listing, it logs `Pool unavailable` and collects an empty pool list. Pool and
+  dataset samples disappear when that collection replaces the cache, but
+  collector success can still be 1 because an empty collection has no error.
+  Prometheus `up` can remain 1. Missing is not equivalent to ONLINE or zero errors.
+- If pool listing or a property query fails and returns, affected collector
+  success becomes 0. Once the collection completes, its cache replaces the old
+  cache, removing old samples it did not produce. Other collectors can still
+  return valid samples; failures do not necessarily remove all data.
+- If collection exceeds 8 seconds, available fresh samples are sent alongside
+  older cached samples for metrics not yet collected. The background work
+  continues. While that run is outstanding, later scrapes return the cache
+  immediately; new collections are not started concurrently.
+- The deadline limits HTTP collection waiting, not the underlying ZFS commands:
+  commands use `exec.Cmd` without cancellation. If a command blocks indefinitely,
+  cache contents can be returned indefinitely. A restart loses the in-memory
+  cache; initial blocked collection may therefore expose no ZFS samples.
+- There is no cache TTL, age, last-success timestamp, or stale-data flag.
+  Cached metrics contain no explicit observation timestamp, so Prometheus stores
+  them with new scrape timestamps. `timestamp(...)` or `up == 1` cannot establish
+  when the underlying property was read. Late completion publishes success 0
+  for exceeding the deadline, but a still-blocked run may retain earlier success.
+- v2.5.2 caches collector diagnostic samples by metric name without the collector
+  label, so the last collector overwrites the other collector's cached success
+  and duration. Both label sets are seen on normal scrapes; cache-only responses
+  can contain just one. These diagnostics are not a complete freshness contract.
+- Startup resolves host tools and lists pools before serving HTTP. A returned
+  error exits the exporter and Compose restarts it; a blocked startup can prevent
+  its HTTP endpoint from opening. Other monitoring services have no dependency
+  on this startup succeeding.
+
+### ZFS Deployment And Validation
+
+From the repository root on Ubuntu, after saving a rollback copy of the two
+configuration files outside Git:
+
+```bash
+docker compose config --quiet
+docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yaml
+docker compose pull zfs-exporter
+docker compose up -d --no-deps zfs-exporter
+docker compose up -d --no-deps --force-recreate prometheus
+docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yaml
+docker compose exec -T prometheus promtool query instant http://localhost:9090 'up'
+docker compose exec -T prometheus promtool query instant http://localhost:9090 'zfs_pool_health{pool="tank"}'
+docker compose exec -T prometheus promtool query instant http://localhost:9090 'count by (__name__) ({job="zfs-exporter",__name__=~"zfs_.*"})'
+docker compose exec -T prometheus promtool query instant http://localhost:9090 'zfs_dataset_keystatus{pool="tank"}'
+docker compose exec -T prometheus promtool query instant http://localhost:9090 'zfs_scrape_collector_success'
+docker compose logs --tail=100 zfs-exporter
+```
+
+Recreating only Prometheus ensures its single-file bind mount uses the new
+configuration inode if deployment replaced the file. A reload alone can keep
+the previous mount. Revalidate inside the container after recreation.
+
+Acceptance on 2026-12-14: full Compose validation passed on macOS with
+`.env.example` and on Ubuntu with the existing environment. Promtool accepted the
+configuration and all 18 existing recording rules. The exporter started with no
+warnings/errors or restarts; both enabled collectors reported success 1.
+Prometheus scraped all 83 ZFS series, including ONLINE `tank` and eight filesystems;
+an observed scrape took about 24 ms. All nine scrape targets were up. Grafana and
+all pre-existing containers except the intentionally recreated Prometheus kept
+their container IDs and remained running. No DAS disconnection, pool export,
+scrub, benchmark, or destructive test was performed.
+
+The pre-deployment configuration and container inventory were saved under
+`${HOMELAB_STATE_DIR}/zfs-exporter/rollback-20261214T124750Z`. To roll back, stop
+and remove only the zfs-exporter service with Compose while its definition still
+exists, restore the saved Compose and Prometheus files, then recreate only
+Prometheus. Preserve all runtime databases.
 
 ## Deployment And Validation
 

@@ -172,6 +172,39 @@ services:
     networks:
       - proxy
 
+  zfs-exporter:
+    image: ghcr.io/pdf/zfs_exporter:v2.5.2
+    container_name: zfs-exporter
+    restart: unless-stopped
+    command:
+      # The image entrypoint supplies --host-root=/host for the host's ZFS tools.
+      - --pool=tank
+      - --deadline=8s
+      - --properties.pool=allocated,capacity,fragmentation,free,health,size
+      - --properties.dataset-filesystem=available,compressratio,keystatus,logicalused,quota,referenced,used,usedbydataset,written
+      # tank currently contains filesystems only; avoid unused metadata queries.
+      - --no-collector.dataset-volume
+      - --no-collector.dataset-snapshot
+    expose:
+      - "9134"
+    volumes:
+      # Use host OpenZFS binaries; propagate host unmounts without holding datasets busy.
+      - /:/host:ro,rslave
+    devices:
+      - /dev/zfs:/dev/zfs:rw
+    cap_drop:
+      - ALL
+    cap_add:
+      # Chroot into the host and run ZFS commands as nobody (65534:65534).
+      - SYS_CHROOT
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    networks:
+      - proxy
+
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.9.1
     container_name: node-exporter

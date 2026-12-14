@@ -1,6 +1,6 @@
 # Monitoring
 
-Monitoring provides historical host, storage, container, Intel GPU, reverse proxy, DNS, and gateway metrics for the HomeLab using Prometheus, Grafana, node-exporter, smartctl-exporter, cAdvisor, intel-gpu-exporter, Caddy's built-in metrics endpoint, technitium-exporter, and fritz-exporter.
+Monitoring provides historical host, storage, container, Intel GPU, reverse proxy, DNS, and gateway metrics for the HomeLab using Prometheus, Grafana, node-exporter, smartctl-exporter, zfs-exporter, cAdvisor, intel-gpu-exporter, Caddy's built-in metrics endpoint, technitium-exporter, and fritz-exporter.
 
 Public URL:
 
@@ -8,7 +8,7 @@ Public URL:
 https://grafana.home.arpa
 ```
 
-Only Grafana is exposed through Caddy. Prometheus, smartctl-exporter, cAdvisor, intel-gpu-exporter, technitium-exporter, and fritz-exporter stay internal on the Docker `proxy` network and do not publish ports directly to the LAN. Caddy metrics are exposed only on an internal metrics handler at `caddy:2019`. node-exporter uses the host network namespace so it can report the Ubuntu host's real network interfaces; as a result, its read-only metrics endpoint listens on the HomeLab server at port `9100`.
+Only Grafana is exposed through Caddy. Prometheus, smartctl-exporter, zfs-exporter, cAdvisor, intel-gpu-exporter, technitium-exporter, and fritz-exporter stay internal on the Docker `proxy` network and do not publish ports directly to the LAN. Caddy metrics are exposed only on an internal metrics handler at `caddy:2019`. node-exporter uses the host network namespace so it can report the Ubuntu host's real network interfaces; as a result, its read-only metrics endpoint listens on the HomeLab server at port `9100`.
 
 ## Components
 
@@ -18,6 +18,7 @@ Only Grafana is exposed through Caddy. Prometheus, smartctl-exporter, cAdvisor, 
 | Prometheus | Metrics database and scraper | `prometheus:9090` |
 | node-exporter | Ubuntu host metrics exporter | `homelab-server.home.arpa:9100` |
 | smartctl-exporter | Physical NVMe and USB/SATA drive health | `smartctl-exporter:9633` |
+| zfs-exporter | `tank` pool and filesystem properties | `zfs-exporter:9134` |
 | cAdvisor | Container metrics exporter | `cadvisor:8080` |
 | intel-gpu-exporter | Intel i915 GPU performance exporter | `intel-gpu-exporter:9100` |
 | Caddy metrics | Reverse proxy metrics endpoint | `caddy:2019` |
@@ -103,6 +104,8 @@ monitoring stack.
 Collection is managed by Docker Compose. The dashboard focuses on the internal
 Samsung NVMe SSD and four TerraMaster DAS HDDs; the standalone USB test drive is
 outside its inventory.
+
+zfs-exporter v2.5.2 additionally collects `tank` pool properties and filesystem capacity, usage, compression ratio, and encryption key status every 15 seconds. The official image uses host OpenZFS tools through `/:/host:ro,rslave` and `/dev/zfs`, with only `SYS_CHROOT`, `SETUID`, and `SETGID`. Its 8-second deadline is shorter than the 10-second scrape timeout. Snapshot and volume collectors are disabled because the current pool contains only filesystems. Existing node-exporter ARC, state, and dataset I/O collection stays unchanged. See [ZFS Metrics](../../docs/storage-monitoring.md#zfs-metrics) for the exact metric inventory, deployment steps, and caching/availability limitations. The existing dashboards and alerts do not yet use this exporter.
 
 ### Inventory And Device Access
 

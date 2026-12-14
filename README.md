@@ -2,7 +2,7 @@
 
 This repository is the source of truth for a Docker Compose based HomeLab. It is developed and deployed to a home Ubuntu server via Git, and currently runs infrastructure services for the local network.
 
-The configured services are Technitium DNS Server, Caddy, Homepage, OpenSpeedTest, Glances, Uptime Kuma, Jellyfin, Prowlarr, Radarr, Sonarr, Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, fritz-exporter, technitium-exporter, and smartctl-exporter. Technitium provides DNS, Caddy is the local HTTP reverse proxy, Homepage is the dashboard, OpenSpeedTest provides LAN speed testing, Glances provides lightweight live host monitoring, Uptime Kuma tracks service availability, Jellyfin provides local media streaming, Prowlarr/Radarr/Sonarr provide media management, and the monitoring stack provides historical host, storage, container, Intel GPU, gateway, reverse proxy, and DNS metrics.
+The configured services are Technitium DNS Server, Caddy, Homepage, OpenSpeedTest, Glances, Uptime Kuma, Jellyfin, Prowlarr, Radarr, Sonarr, Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, fritz-exporter, technitium-exporter, smartctl-exporter, and zfs-exporter. Technitium provides DNS, Caddy is the local HTTP reverse proxy, Homepage is the dashboard, OpenSpeedTest provides LAN speed testing, Glances provides lightweight live host monitoring, Uptime Kuma tracks service availability, Jellyfin provides local media streaming, Prowlarr/Radarr/Sonarr provide media management, and the monitoring stack provides historical host, storage, container, Intel GPU, gateway, reverse proxy, and DNS metrics.
 
 ## Current Environment
 
@@ -24,7 +24,7 @@ Prowlarr, Radarr, and Sonarr provide media indexer, movie, and series management
 | Media indexer management | Prowlarr | `prowlarr.home.arpa`; initial setup, indexers deferred. |
 | Movie library management | Radarr | `radarr.home.arpa`; existing-library import, downloads deferred. |
 | Series library management | Sonarr | `sonarr.home.arpa`; existing-library import, downloads deferred. |
-| Historical monitoring | Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, Caddy metrics, fritz-exporter, technitium-exporter, smartctl-exporter | Current implementation of `grafana.home.arpa` and internal metrics storage. |
+| Historical monitoring | Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, Caddy metrics, fritz-exporter, technitium-exporter, smartctl-exporter, zfs-exporter | Current implementation of `grafana.home.arpa` and internal metrics storage. |
 
 ## Repository Structure
 
@@ -104,6 +104,8 @@ Caddy provides LAN-only HTTPS using its internal CA. Browsers will warn until th
 Storage monitoring automatically discovers NVMe and USB/SATA drives; no per-drive `.env` list is required. The collector uses broader read access to host devices for automatic discovery and USB hotplug. See [Storage Metrics](applications/monitoring/README.md#storage-metrics) for deployment, identity, hotplug verification, and caching limitations.
 
 Storage Overview focuses on the internal NVMe SSD and four DAS HDDs through one Storage group/Drive selection. Unmodified smartctl-exporter and node-exporter provide data; Prometheus rules discover drive identities and group DAS HDDs by their USB connection path. Last accepted SMART values may remain cached after failed reads; physical-read freshness, detailed self-tests, and kernel-transport monitoring are not included. Notification delivery is deferred. Host smartd and ZFS maintenance are managed independently. See [Storage Monitoring](docs/storage-monitoring.md) for deployment, validation, maintenance, and rollback.
+
+zfs-exporter complements native node-exporter ZFS metrics with `tank` pool capacity and filesystem usage, compression, and encryption key status. It stays internal at `zfs-exporter:9134`; its collection deadline can return cached data without proving pool availability or freshness. See [ZFS Metrics](docs/storage-monitoring.md#zfs-metrics) for actual coverage and limitations.
 
 The storage dashboard, recording rules, and alert rules are maintained directly as Git-managed configuration.
 

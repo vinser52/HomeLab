@@ -29,6 +29,13 @@ scrape_configs:
       - targets:
           - smartctl-exporter:9633
 
+  - job_name: zfs-exporter
+    # The exporter returns cached values after its 8s collection deadline.
+    scrape_timeout: 10s
+    static_configs:
+      - targets:
+          - zfs-exporter:9134
+
   - job_name: intel-gpu-exporter
     # Match the exporter's five-second sampling interval so short saturation
     # spikes remain visible without increasing the global scrape frequency.
