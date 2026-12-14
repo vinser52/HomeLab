@@ -18,6 +18,11 @@ services:
       - ${HOMELAB_STATE_DIR:-/homelab/state}/jellyfin/config:/config
       - ${HOMELAB_STATE_DIR:-/homelab/state}/jellyfin/cache:/cache
       # Existing media storage is mounted read-only.
-      - ${HOMELAB_STORAGE_DIR:-/homelab/storage}/media:/media:ro
+      - type: bind
+        source: ${HOMELAB_STORAGE_DIR:-/homelab/storage}/media
+        target: /media
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - proxy
