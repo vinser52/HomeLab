@@ -105,7 +105,7 @@ Storage monitoring automatically discovers NVMe and USB/SATA drives; no per-driv
 
 Storage Overview focuses on the internal NVMe SSD and four DAS HDDs through one Storage group/Drive selection. Unmodified smartctl-exporter and node-exporter provide data; Prometheus rules discover drive identities and group DAS HDDs by their USB connection path. Last accepted SMART values may remain cached after failed reads; physical-read freshness, detailed self-tests, and kernel-transport monitoring are not included. Notification delivery is deferred. Host smartd and ZFS maintenance are managed independently. See [Storage Monitoring](docs/storage-monitoring.md) for deployment, validation, maintenance, and rollback.
 
-zfs-exporter complements native node-exporter ZFS metrics with `tank` pool capacity and filesystem usage, compression, and encryption key status. It stays internal at `zfs-exporter:9134`; its collection deadline can return cached data without proving pool availability or freshness. See [ZFS Metrics](docs/storage-monitoring.md#zfs-metrics) for actual coverage and limitations.
+zfs-exporter complements native node-exporter ZFS metrics with `tank` pool capacity and filesystem usage, compression, and encryption key status. Storage Overview displays these properties alongside native pool state, host-wide ARC, and logical dataset I/O, with explicit caching and missing-data handling. It stays internal at `zfs-exporter:9134`; its collection deadline can return cached data without proving pool availability or freshness. See [ZFS Metrics](docs/storage-monitoring.md#zfs-metrics) for actual coverage and limitations.
 
 The storage dashboard, recording rules, and alert rules are maintained directly as Git-managed configuration.
 

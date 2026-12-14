@@ -72,7 +72,7 @@ Dashboards:
 | Dashboard | Purpose |
 | --- | --- |
 | `Host Metrics Overview` | Ubuntu host CPU, memory, filesystem, load, and network metrics. |
-| `Storage Overview` | Drive identity, SMART health, temperatures, SSD endurance, HDD error totals and observed increases, filesystem space/inodes, and physical disk I/O. |
+| `Storage Overview` | Drive identity, SMART health, temperatures, SSD endurance, HDD errors, filesystems and physical disk/DAS I/O, plus native ZFS pool state, potentially cached pool/dataset properties, host-wide ARC, and logical dataset I/O. |
 | `Container Metrics Overview` | Docker container CPU, memory, network, filesystem usage, and filesystem I/O. |
 | `Intel GPU Overview` | Intel GPU engine utilization, frequency, power, wait state, and memory bandwidth. |
 | `Reverse Proxy Overview` | Caddy request rate, response status, latency, in-flight requests, and process resource usage. |
@@ -105,7 +105,7 @@ Collection is managed by Docker Compose. The dashboard focuses on the internal
 Samsung NVMe SSD and four TerraMaster DAS HDDs; the standalone USB test drive is
 outside its inventory.
 
-zfs-exporter v2.5.2 additionally collects `tank` pool properties and filesystem capacity, usage, compression ratio, and encryption key status every 15 seconds. The official image uses host OpenZFS tools through `/:/host:ro,rslave` and `/dev/zfs`, with only `SYS_CHROOT`, `SETUID`, and `SETGID`. Its 8-second deadline is shorter than the 10-second scrape timeout. Snapshot and volume collectors are disabled because the current pool contains only filesystems. Existing node-exporter ARC, state, and dataset I/O collection stays unchanged. See [ZFS Metrics](../../docs/storage-monitoring.md#zfs-metrics) for the exact metric inventory, deployment steps, and caching/availability limitations. The existing dashboards and alerts do not yet use this exporter.
+zfs-exporter v2.5.2 additionally collects `tank` pool properties and filesystem capacity, usage, compression ratio, and encryption key status every 15 seconds. The official image uses host OpenZFS tools through `/:/host:ro,rslave` and `/dev/zfs`, with only `SYS_CHROOT`, `SETUID`, and `SETGID`. Its 8-second deadline is shorter than the 10-second scrape timeout. Snapshot and volume collectors are disabled because the current pool contains only filesystems. Existing node-exporter ARC, state, and dataset I/O collection stays unchanged. See [ZFS Metrics](../../docs/storage-monitoring.md#zfs-metrics) for the exact metric inventory, deployment steps, and caching/availability limitations. Storage Overview now uses the exporter properties alongside native pool state, ARC, and dataset I/O; existing alerts remain unchanged. The ZFS dataset selector is independent of the physical-storage filters. See [Storage Overview ZFS Panels](../../docs/storage-monitoring.md#storage-overview-zfs-panels) for display semantics and validation.
 
 ### Inventory And Device Access
 
