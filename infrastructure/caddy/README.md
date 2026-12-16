@@ -2,6 +2,11 @@
 
 Caddy is the HomeLab HTTP/HTTPS reverse proxy.
 
+The image is pinned to `docker.io/library/caddy:2.11.9`. This updates the previous
+`2.11.4` pin with upstream fixes, including reverse proxy security fixes. See the
+[release notes](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) and the
+[upgrade procedure](../../docs/operations.md#caddy-upgrade) for validation and rollback.
+
 It publishes HTTP on `192.168.178.2:80/tcp` and HTTPS on `192.168.178.2:443/tcp`. HTTPS uses Caddy's internal CA for LAN-only TLS. Let's Encrypt is not used.
 
 The first route is:

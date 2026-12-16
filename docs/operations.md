@@ -37,6 +37,67 @@ docker compose logs --tail=100 fritz-exporter
 
 Git is the source of truth for intended configuration. Runtime data and local secrets stay outside Git.
 
+## Caddy Upgrade
+
+Caddy is pinned to `2.11.9`, replacing `2.11.4`. Review the intervening
+[release notes](https://github.com/caddyserver/caddy/releases) before deployment.
+The current Caddyfile needs no migration for this update. The upgrade includes
+reverse proxy security fixes relevant to the shared HTTP entrypoint and future
+forward authentication.
+
+Version `2.11.6` introduced a default request-header limit of 16 KiB, one-minute
+idle body-read/write timeouts, and stricter configuration validation. These are
+behavior changes even within the same minor version. Check application login,
+WebSocket connections, and Jellyfin playback after upgrading; adjust limits only
+if an actual application requires it.
+
+Run the following from the repository root on the Ubuntu server after the
+upgrade commit has been pushed. Before starting, ensure a recoverable backup of
+the Caddy state exists, including its internal CA. Keep the existing `/data` and
+`/config` bind mounts so clients retain their trusted CA.
+
+Record the current version and root certificate checksum before the update:
+
+```bash
+docker compose exec -T caddy caddy version
+docker compose exec -T caddy sha256sum /data/caddy/pki/authorities/local/root.crt
+git pull --ff-only
+docker compose config --quiet
+docker compose pull caddy
+docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker compose up -d --no-deps caddy
+docker compose exec -T caddy caddy version
+docker compose exec -T caddy sha256sum /data/caddy/pki/authorities/local/root.crt
+docker compose ps caddy
+docker compose logs --tail=100 caddy
+```
+
+The reported version should be `v2.11.9` and the certificate checksum should be
+unchanged. Caddy's admin API is disabled, so the image update recreates its
+container rather than using `caddy reload`. Expect a brief interruption of web
+requests and existing connections; `--no-deps` keeps other services running.
+
+From a LAN client that trusts the Caddy CA, compare these responses with the
+pre-upgrade responses. Login redirects and application authentication responses
+can be expected; proxy errors such as `502` or `503` require investigation.
+
+```bash
+for service in dns homepage speedtest glances status grafana jellyfin prowlarr radarr sonarr; do
+  curl --silent --show-error --output /dev/null --write-out "${service}: %{http_code}\n" "https://${service}.home.arpa"
+done
+curl --silent --show-error --output /dev/null --write-out 'jellyfin-tv: %{http_code}\n' http://jellyfin-tv.home.arpa
+```
+
+After the next Prometheus scrape, verify `up{job="caddy"}` returns `1` using the
+monitoring commands below. Also confirm that the Reverse Proxy Overview dashboard
+continues receiving metrics.
+
+For rollback, revert the upgrade commit in Git, push it, and pull it on the
+server. Confirm the Caddy image is pinned to `2.11.4`, then repeat the Compose
+validation, Caddy validation, and Caddy-only pull/up commands above. Keep the
+existing Caddy state and CA; do not remove state directories or run
+`docker compose down` as part of this upgrade or rollback.
+
 ## Storage Monitoring
 
 The `Storage Overview` dashboard uses smartctl-exporter for physical drive health and node-exporter for filesystems and disk I/O. Follow [Storage Metrics](../applications/monitoring/README.md#storage-metrics) for deployment and validation, and compare the discovered models and readings with host SMART reports. Drive discovery/grouping and expected group counts are configured in Prometheus recording rules.
