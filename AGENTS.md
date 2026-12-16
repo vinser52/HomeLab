@@ -183,7 +183,9 @@ AI agents should avoid giving containers unnecessary privileges.
 
 ## Documentation Rules
 
-Whenever architecture changes, update:
+Update documentation only where a change makes existing information inaccurate, or when explicitly requested.
+
+For architectural changes, check:
 
 - `README.md`
 - relevant files in `docs/`
@@ -224,7 +226,7 @@ When implementing a feature:
 1. Understand the existing architecture.
 2. Reuse existing conventions.
 3. Keep changes small.
-4. Update documentation.
+4. Update documentation when required by the Documentation Rules.
 5. Validate Docker Compose configuration.
 6. Explain architectural decisions in the final summary.
 
