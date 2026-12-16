@@ -15,7 +15,7 @@ Prowlarr, Radarr, and Sonarr provide media indexer, movie, and series management
 | DHCP range | starts at `192.168.178.20` | Keeps infrastructure addresses outside the normal client range. |
 | Local domain | `home.arpa` | Local-only domain for HomeLab names. |
 | DNS service | Technitium DNS Server | Current implementation of the DNS service contract. |
-| HTTP/HTTPS reverse proxy | Caddy 2.11.9 | Routes local web service names such as `dns.home.arpa`; see the [upgrade procedure](docs/operations.md#caddy-upgrade). |
+| HTTP/HTTPS reverse proxy | Caddy 2.11.9 | Routes local web service names such as `dns.home.arpa`. |
 | Dashboard | Homepage | Current implementation of `homepage.home.arpa`. |
 | Speed test | OpenSpeedTest | Current implementation of `speedtest.home.arpa`. |
 | Live monitoring | Glances | Current implementation of `glances.home.arpa`. |
