@@ -36,34 +36,36 @@ image: docker.io/example/service:1.2.3
 
 This keeps the intended infrastructure state explicit and avoids version drift caused by runtime overrides.
 
-## How DIUN Will Fit
+## Renovate
 
-DIUN should inform the update workflow, not replace it.
+Renovate is prepared to run on a GitHub-hosted runner using our own GitHub App,
+scoped to this repository. The workflow currently supports manual dry runs only:
+there is no schedule, and `RENOVATE_DRY_RUN=full` prevents repository changes.
 
-Its role will be to notify when a new upstream image version is available. DIUN should not silently advance running versions and should not bypass Git-controlled compose updates.
+Authentication uses the repository variable `RENOVATE_APP_CLIENT_ID` and Actions
+secret `RENOVATE_APP_PRIVATE_KEY`. The workflow obtains a temporary installation
+token and does not connect to the HomeLab server.
 
-The HomeLab source of truth should remain:
+The repository configuration checks Compose images, disables automerge, limits
+ordinary update PRs to two, and requires Dependency Dashboard approval before
+creating major-update PRs. Independent images are updated separately. Registry
+migrations and publisher build-number resets require manual review.
 
-1. version notice
-2. release note review
-3. compose update
-4. Git commit
-5. deploy
+Once normal operation is enabled, Renovate will propose image changes through
+PRs. Review and deployment remain manual.
 
 ## Expected Update Process
 
 ```text
-New version available
+Renovate update PR
 ↓
-Read release notes
+Review release notes and configuration changes
 ↓
-Update compose.yaml
+Validate
 ↓
-Commit
+Merge
 ↓
-Push
-↓
-Auto Deploy
+Deploy manually on the server
 ```
 
 ## Practical Rules
