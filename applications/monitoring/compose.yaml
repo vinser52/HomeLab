@@ -114,7 +114,7 @@ services:
       - proxy
 
   technitium-exporter:
-    image: ghcr.io/guycalledseven/technitium-dns-prometheus-exporter:v2.0.1
+    image: ghcr.io/guycalledseven/technitium-dns-prometheus-exporter:v2.2.0
     container_name: technitium-exporter
     restart: unless-stopped
     expose:
