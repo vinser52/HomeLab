@@ -8,7 +8,7 @@ Caddy connects to `radarr:7878` on the shared `proxy` network. The application d
 
 ## Image And Runtime State
 
-Pinned image: `lscr.io/linuxserver/radarr:6.4.4.10685-ls319`.
+Image: `lscr.io/linuxserver/radarr`.
 
 Configuration, API keys, and the database live in `${HOMELAB_STATE_DIR}/radarr/config`, mounted at `/config`. This is runtime state outside Git.
 
