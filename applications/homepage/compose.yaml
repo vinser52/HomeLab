@@ -7,8 +7,8 @@ services:
       # Homepage serves HTTP on port 3000 inside the container.
       - "3000"
     environment:
-      # Required by Homepage when accessed through the Caddy reverse proxy.
-      HOMEPAGE_ALLOWED_HOSTS: homepage.home.arpa
+      # Allow requests through Caddy and Uptime Kuma's internal HTTP monitor.
+      HOMEPAGE_ALLOWED_HOSTS: homepage.home.arpa,homepage:3000
       # Homepage's Technitium widget expects this container variable name.
       HOMEPAGE_VAR_TECHNITIUM_API_KEY: ${TECHNITIUM_API_TOKEN:-}
       # Homepage's Uptime Kuma widget reads a local status page by slug.

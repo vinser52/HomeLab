@@ -14,7 +14,8 @@ The container does not publish HTTP ports directly to the LAN. Caddy reaches it 
 homepage:3000
 ```
 
-`HOMEPAGE_ALLOWED_HOSTS` is set to `homepage.home.arpa` so Homepage accepts requests routed through Caddy.
+`HOMEPAGE_ALLOWED_HOSTS` allows `homepage.home.arpa` for requests through Caddy and
+`homepage:3000` for Uptime Kuma's internal HTTP monitor.
 
 Configuration is stored as YAML in `applications/homepage/config/` and committed to Git.
 
