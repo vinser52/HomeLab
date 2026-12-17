@@ -1,6 +1,6 @@
 services:
   glances:
-    image: docker.io/nicolargo/glances:4.5.10
+    image: docker.io/nicolargo/glances:5.0.0.1
     container_name: glances
     restart: unless-stopped
     # Required for Glances to show host processes instead of only the container process.
