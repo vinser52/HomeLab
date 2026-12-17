@@ -1,6 +1,6 @@
 services:
   grafana:
-    image: docker.io/grafana/grafana:12.1.0
+    image: docker.io/grafana/grafana:12.4.17
     container_name: grafana
     restart: unless-stopped
     user: "${HOMELAB_UID}:${HOMELAB_GID}"
