@@ -211,8 +211,8 @@ capabilities are dropped, the container filesystem is read-only, and
 `no-new-privileges` is enabled. The exporter does not use privileged mode, host
 PID visibility, host networking, or the Docker socket.
 
-The image is pinned to upstream release `v0.3.1` and its immutable linux/amd64
-manifest digest. The exporter samples the GPU every five seconds, and
+The image is pinned to version tag `0.3.1`. The exporter samples the GPU every
+five seconds, and
 Prometheus uses a matching job-specific five-second interval to scrape it at
 `intel-gpu-exporter:9100`. Other jobs retain the global 15-second interval. The
 `Intel GPU Overview` dashboard shows engine busy/wait/semaphore activity,
