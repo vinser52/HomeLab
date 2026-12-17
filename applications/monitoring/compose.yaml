@@ -24,7 +24,7 @@ services:
       - proxy
 
   prometheus:
-    image: docker.io/prom/prometheus:v3.5.0
+    image: docker.io/prom/prometheus:v3.17.0
     container_name: prometheus
     restart: unless-stopped
     user: "${HOMELAB_UID}:${HOMELAB_GID}"
