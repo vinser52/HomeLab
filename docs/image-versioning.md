@@ -38,9 +38,9 @@ This keeps the intended infrastructure state explicit and avoids version drift c
 
 ## Renovate
 
-Renovate is prepared to run on a GitHub-hosted runner using our own GitHub App,
-scoped to this repository. The workflow currently supports manual dry runs only:
-there is no schedule, and `RENOVATE_DRY_RUN=full` prevents repository changes.
+Renovate runs on a GitHub-hosted runner using our own GitHub App, scoped to this
+repository. The workflow supports manual runs and runs every Sunday at 04:23 UTC
+(`23 4 * * 0`). Logs use the `info` level.
 
 Authentication uses the repository variable `RENOVATE_APP_CLIENT_ID` and Actions
 secret `RENOVATE_APP_PRIVATE_KEY`. The workflow obtains a temporary installation
@@ -51,8 +51,8 @@ ordinary update PRs to two, and requires Dependency Dashboard approval before
 creating major-update PRs. Independent images are updated separately. Registry
 migrations and publisher build-number resets require manual review.
 
-Once normal operation is enabled, Renovate will propose image changes through
-PRs. Review and deployment remain manual.
+Renovate creates and maintains the Dependency Dashboard and proposes image
+changes through PRs. Review, merge, and deployment remain manual.
 
 ## Expected Update Process
 
