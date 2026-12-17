@@ -1,6 +1,6 @@
 services:
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:2.6.5.5623-ls163
+    image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173
     container_name: prowlarr
     restart: unless-stopped
     # LinuxServer supports non-root operation; prepare /config ownership first.
