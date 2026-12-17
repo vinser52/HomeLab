@@ -1,6 +1,6 @@
 services:
   openspeedtest:
-    image: docker.io/openspeedtest/latest:v2.0.6
+    image: docker.io/openspeedtest/latest:v2.0.9
     container_name: openspeedtest
     restart: unless-stopped
     expose:
