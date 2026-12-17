@@ -8,7 +8,7 @@ Caddy connects to `sonarr:8989` on the shared `proxy` network. The application d
 
 ## Image And Runtime State
 
-Pinned image: `lscr.io/linuxserver/sonarr:4.0.20.3014-ls326`.
+Image: `lscr.io/linuxserver/sonarr`.
 
 Configuration, API keys, and the database live in `${HOMELAB_STATE_DIR}/sonarr/config`, mounted at `/config`. This is runtime state outside Git.
 
