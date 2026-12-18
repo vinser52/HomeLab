@@ -93,7 +93,7 @@ services:
       - proxy
 
   fritz-exporter:
-    image: docker.io/pdreker/fritz_exporter:3.5.1
+    image: docker.io/pdreker/fritz_exporter:4.1.0
     container_name: fritz-exporter
     restart: unless-stopped
     expose:
