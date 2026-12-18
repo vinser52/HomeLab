@@ -73,8 +73,8 @@ services:
     container_name: intel-gpu-exporter
     restart: unless-stopped
     command:
-      # 0.3.1 defaults to :9090; keep the monitoring contract explicit.
-      - --addr=:9100
+      # Keep the internal metrics address explicit.
+      - --prom.addr=:9100
       - --interval=5s
     expose:
       # Metrics stay internal and are scraped only by Prometheus.
