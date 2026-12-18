@@ -16,13 +16,11 @@ jellyfin:8096
 
 ## Image
 
-The HomeLab pins the official Jellyfin image to:
+The HomeLab uses the official Jellyfin image:
 
 ```text
-docker.io/jellyfin/jellyfin:12.1
+docker.io/jellyfin/jellyfin
 ```
-
-As of October 4, 2026, `12.1` is the latest stable Jellyfin release.
 
 ## Required Environment Variables
 
