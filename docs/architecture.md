@@ -7,7 +7,7 @@ This HomeLab is organized around contracts first and implementations second. The
 | Layer | Responsibility | Current implementation |
 | --- | --- | --- |
 | Environment | Physical network, router, DHCP, fixed leases, Wi-Fi, Ethernet. | FritzBox plus a fixed lease for the Ubuntu HomeLab server. |
-| Platform | Shared services that applications rely on. | Docker Compose, Technitium DNS Server, Caddy. |
+| Platform | Shared services that applications rely on. | Docker Compose, Technitium DNS Server, Caddy, Authentik. |
 | Application | User-facing services. | Homepage, OpenSpeedTest, Glances, Uptime Kuma, Jellyfin, Grafana, future Immich, Paperless, and similar apps. |
 | Runtime data | Service state and user storage outside Git. | `/homelab/state` and `/homelab/storage` by default. |
 
@@ -29,6 +29,9 @@ Current platform service:
 | --- | --- | --- |
 | DNS resolver and authoritative local zone | Technitium DNS Server | `infrastructure/technitium/` |
 | HTTP/HTTPS reverse proxy | Caddy | `infrastructure/caddy/` |
+| Local identity at `auth.home.arpa` | Authentik | `infrastructure/authentik/` |
+
+Authentik provides local identity and application authentication. Its server and worker share a private PostgreSQL network; only these components can reach the database. Caddy is the HTTP entrypoint. The embedded proxy outpost handles proxy authentication without a Docker socket mount or a separate proxy deployment.
 
 ## Application Layer
 

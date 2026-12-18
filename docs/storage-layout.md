@@ -24,6 +24,7 @@ These paths are host-specific and are configured through `.env`.
 ```text
 /homelab
 |-- state
+|   |-- authentik
 |   |-- caddy
 |   |-- jellyfin
 |   |-- technitium
@@ -44,6 +45,7 @@ These paths are host-specific and are configured through `.env`.
 | --- | --- |
 | Caddy | `${HOMELAB_STATE_DIR}/caddy/data`, `${HOMELAB_STATE_DIR}/caddy/config` |
 | Technitium | `${HOMELAB_STATE_DIR}/technitium/config`, `${HOMELAB_STATE_DIR}/technitium/logs` |
+| Authentik | `${HOMELAB_STATE_DIR}/authentik/postgresql`, `${HOMELAB_STATE_DIR}/authentik/data` |
 | Uptime Kuma | `${HOMELAB_STATE_DIR}/uptime-kuma/data` |
 | Jellyfin | `${HOMELAB_STATE_DIR}/jellyfin/config`, `${HOMELAB_STATE_DIR}/jellyfin/cache` |
 | Prowlarr | `${HOMELAB_STATE_DIR}/prowlarr/config` |

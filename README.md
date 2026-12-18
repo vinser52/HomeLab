@@ -2,7 +2,7 @@
 
 This repository is the source of truth for a Docker Compose based HomeLab. It is developed and deployed to a home Ubuntu server via Git, and currently runs infrastructure services for the local network.
 
-The configured services are Technitium DNS Server, Caddy, Homepage, OpenSpeedTest, Glances, Uptime Kuma, Jellyfin, Prowlarr, Radarr, Sonarr, Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, fritz-exporter, technitium-exporter, smartctl-exporter, and zfs-exporter. Technitium provides DNS, Caddy is the local HTTP reverse proxy, Homepage is the dashboard, OpenSpeedTest provides LAN speed testing, Glances provides lightweight live host monitoring, Uptime Kuma tracks service availability, Jellyfin provides local media streaming, Prowlarr/Radarr/Sonarr provide media management, and the monitoring stack provides historical host, storage, container, Intel GPU, gateway, reverse proxy, and DNS metrics.
+The configured services are Technitium DNS Server, Caddy, Authentik, Homepage, OpenSpeedTest, Glances, Uptime Kuma, Jellyfin, Prowlarr, Radarr, Sonarr, Grafana, Prometheus, node-exporter, cAdvisor, intel-gpu-exporter, fritz-exporter, technitium-exporter, smartctl-exporter, and zfs-exporter. Technitium provides DNS, Caddy is the local HTTP reverse proxy, Authentik provides local identity, Homepage is the dashboard, OpenSpeedTest provides LAN speed testing, Glances provides lightweight live host monitoring, Uptime Kuma tracks service availability, Jellyfin provides local media streaming, Prowlarr/Radarr/Sonarr provide media management, and the monitoring stack provides historical host, storage, container, Intel GPU, gateway, reverse proxy, and DNS metrics.
 
 ## Current Environment
 
@@ -16,6 +16,7 @@ Prowlarr, Radarr, and Sonarr provide media indexer, movie, and series management
 | Local domain | `home.arpa` | Local-only domain for HomeLab names. |
 | DNS service | Technitium DNS Server | Current implementation of the DNS service contract. |
 | HTTP/HTTPS reverse proxy | Caddy 2.11.9 | Routes local web service names such as `dns.home.arpa`. |
+| Identity | Authentik | Local identity and application authentication at `auth.home.arpa`. |
 | Dashboard | Homepage | Current implementation of `homepage.home.arpa`. |
 | Speed test | OpenSpeedTest | Current implementation of `speedtest.home.arpa`. |
 | Live monitoring | Glances | Current implementation of `glances.home.arpa`. |
@@ -45,6 +46,9 @@ HomeLab/
 |   |-- storage-layout.md
 |   `-- tls.md
 |-- infrastructure/
+|   |-- authentik/
+|   |   |-- compose.yaml
+|   |   `-- README.md
 |   |-- caddy/
 |   |   |-- Caddyfile
 |   |   |-- compose.yaml
@@ -98,6 +102,8 @@ gateway for Prometheus so host metrics do not depend on which upstream DNS
 server Docker selects, and no LAN IP is embedded in the monitoring stack.
 
 Caddy provides LAN-only HTTPS using its internal CA. Browsers will warn until the Caddy root CA is trusted on each client device. See [TLS](docs/tls.md).
+
+Authentik provides local identity and application authentication behind Caddy. See [Authentik](infrastructure/authentik/README.md) for administrator setup, MFA, backups, and access recovery.
 
 ## Quick Start On The Server
 

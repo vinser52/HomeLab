@@ -9,6 +9,7 @@ Services should use names under `home.arpa`:
 | Service | Planned name |
 | --- | --- |
 | DNS Web UI | `dns.home.arpa` |
+| Identity | `auth.home.arpa` |
 | Homepage | `homepage.home.arpa` |
 | Jellyfin | `jellyfin.home.arpa` |
 | Prowlarr | `prowlarr.home.arpa` |
@@ -50,6 +51,7 @@ Current infrastructure:
 | --- | --- |
 | `infrastructure/technitium/` | Current DNS implementation. |
 | `infrastructure/caddy/` | Current HTTP reverse proxy. |
+| `infrastructure/authentik/` | Local identity and application authentication. |
 
 Current applications:
 
@@ -75,6 +77,7 @@ Current state paths:
 | --- | --- |
 | Caddy | `${HOMELAB_STATE_DIR}/caddy/` |
 | Technitium | `${HOMELAB_STATE_DIR}/technitium/` |
+| Authentik | `${HOMELAB_STATE_DIR}/authentik/` |
 | Uptime Kuma | `${HOMELAB_STATE_DIR}/uptime-kuma/` |
 | Jellyfin | `${HOMELAB_STATE_DIR}/jellyfin/` |
 | Prowlarr | `${HOMELAB_STATE_DIR}/prowlarr/config` |

@@ -12,6 +12,11 @@ dns.home.arpa {
     reverse_proxy technitium:5380
 }
 
+auth.home.arpa {
+    tls internal
+    reverse_proxy authentik-server:9000
+}
+
 speedtest.home.arpa {
     tls internal
     reverse_proxy openspeedtest:3000

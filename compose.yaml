@@ -1,6 +1,7 @@
 include:
   - ./infrastructure/technitium/compose.yaml
   - ./infrastructure/caddy/compose.yaml
+  - ./infrastructure/authentik/compose.yaml
   - ./applications/openspeedtest/compose.yaml
   - ./applications/homepage/compose.yaml
   - ./applications/glances/compose.yaml

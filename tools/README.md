@@ -1,5 +1,13 @@
 # HomeLab Tools
 
+## Authentik Backup
+
+`backup-authentik.sh` backs up PostgreSQL with `pg_dump`, uploaded data, and the
+authentik secrets. It briefly stops server and worker to keep those components
+consistent, then restarts them. Its default destination is
+`${HOMELAB_STORAGE_DIR}/backups/authentik`. See the
+[Authentik backup and recovery guide](../infrastructure/authentik/README.md#backup-and-restore).
+
 ## State Backup
 
 `backup-state.sh` creates a compressed, timestamped archive of

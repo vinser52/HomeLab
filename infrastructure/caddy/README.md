@@ -10,6 +10,7 @@ The first route is:
 
 ```text
 https://dns.home.arpa -> technitium:5380
+https://auth.home.arpa -> authentik-server:9000
 ```
 
 The first application route is:

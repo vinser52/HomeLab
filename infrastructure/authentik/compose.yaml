@@ -1,0 +1,83 @@
+services:
+  authentik-db:
+    image: docker.io/library/postgres:16.16-alpine3.24
+    container_name: authentik-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${AUTHENTIK_DB_PASSWORD:?Set AUTHENTIK_DB_PASSWORD in .env}
+    volumes:
+      - ${HOMELAB_STATE_DIR:-/homelab/state}/authentik/postgresql:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentik -d authentik"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - authentik-backend
+
+  authentik-server:
+    image: ghcr.io/goauthentik/server:2026.11.1
+    container_name: authentik-server
+    command: server
+    restart: unless-stopped
+    user: "${HOMELAB_UID}:${HOMELAB_GID}"
+    shm_size: 512mb
+    environment:
+      AUTHENTIK_POSTGRESQL__HOST: authentik-db
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_DB_PASSWORD:?Set AUTHENTIK_DB_PASSWORD in .env}
+      AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY in .env}
+      AUTHENTIK_WEB__BASE_URL: https://auth.home.arpa
+    expose:
+      - "9000"
+    volumes:
+      - ${HOMELAB_STATE_DIR:-/homelab/state}/authentik/data:/data
+    depends_on:
+      authentik-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "ak", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    networks:
+      - proxy
+      - authentik-backend
+
+  authentik-worker:
+    image: ghcr.io/goauthentik/server:2026.11.1
+    container_name: authentik-worker
+    command: worker
+    restart: unless-stopped
+    user: "${HOMELAB_UID}:${HOMELAB_GID}"
+    shm_size: 512mb
+    environment:
+      AUTHENTIK_POSTGRESQL__HOST: authentik-db
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_DB_PASSWORD:?Set AUTHENTIK_DB_PASSWORD in .env}
+      AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY in .env}
+      AUTHENTIK_WEB__BASE_URL: https://auth.home.arpa
+    volumes:
+      - ${HOMELAB_STATE_DIR:-/homelab/state}/authentik/data:/data
+    depends_on:
+      authentik-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "ak", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    networks:
+      - proxy
+      - authentik-backend
+
+networks:
+  authentik-backend:
+    internal: true
