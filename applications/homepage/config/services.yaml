@@ -5,6 +5,20 @@
         description: HomeLab landing page
         icon: homepage.png
 - Infrastructure:
+    - Authentik:
+        href: https://auth.home.arpa
+        description: Identity and authentication
+        icon: authentik.png
+        widget:
+          type: authentik
+          url: http://authentik-server:9000
+          key: "{{HOMEPAGE_VAR_AUTHENTIK_API_KEY}}"
+          version: 2
+          fields:
+            - users
+            - loginsLast24H
+            - failedLoginsLast24H
+            - authorizationsLast24H
     - DNS:
         href: https://dns.home.arpa
         description: Technitium DNS Server

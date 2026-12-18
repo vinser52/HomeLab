@@ -27,6 +27,7 @@ Enabled widgets:
 
 - Glances: CPU, memory, disk usage, and uptime from the Glances API.
 - Technitium: DNS query and cache statistics from the Technitium API.
+- Authentik: user count, successful and failed logins, and application authorizations over the last 24 hours.
 - Date & Time.
 
 Homepage gets live host metrics from Glances at `http://glances:61208` over the shared Docker `proxy` network. The standalone Glances UI provides deeper live details such as network throughput and load average.
@@ -52,6 +53,28 @@ http://technitium:5380
 ```
 
 The widget uses the shared `TECHNITIUM_API_TOKEN` from `.env`. Compose passes it into Homepage as the widget-specific `HOMEPAGE_VAR_TECHNITIUM_API_KEY` container variable. Leave the token out of Git.
+
+The Authentik card uses the built-in Authentik widget with `version: 2` and
+connects to `http://authentik-server:9000` over Docker networking. Its API token
+belongs to a dedicated service account with read-only permissions. Compose passes
+`AUTHENTIK_API_TOKEN` from `.env` as `HOMEPAGE_VAR_AUTHENTIK_API_KEY`; the token
+must not be stored in `services.yaml` or Git.
+
+To configure the Authentik widget credentials in the Authentik Admin interface:
+
+1. Under **Directory > Users**, create a **Service Account** named `homepage`.
+   A generated app password is not the API token required by this widget.
+2. Under **Directory > Roles**, create `homepage-authentik-readonly`.
+3. Open that role's **Permissions > Assigned global permissions** and assign
+   only **authentik Core > Can view User** and **authentik Events > Can view Event**.
+4. On the role's **Users** tab, use **Add Existing User** to assign `homepage`.
+5. Under **Directory > Tokens and App passwords**, create a token with identifier
+   `homepage-widget`, user `homepage`, and intent **API Token**. Clear **Expiring**
+   for a persistent widget credential, or arrange to replace the configured value
+   when the token rotates or expires.
+6. Copy the token's key into `AUTHENTIK_API_TOKEN` in the server's local `.env`.
+   Recreate Homepage after changing its environment; restarting it does not load
+   updated environment values.
 
 Manual setup after deployment:
 

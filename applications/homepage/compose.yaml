@@ -11,6 +11,7 @@ services:
       HOMEPAGE_ALLOWED_HOSTS: homepage.home.arpa,homepage:3000
       # Homepage's Technitium widget expects this container variable name.
       HOMEPAGE_VAR_TECHNITIUM_API_KEY: ${TECHNITIUM_API_TOKEN:-}
+      HOMEPAGE_VAR_AUTHENTIK_API_KEY: ${AUTHENTIK_API_TOKEN:-}
       # Homepage's Uptime Kuma widget reads a local status page by slug.
       HOMEPAGE_VAR_UPTIME_KUMA_STATUS_SLUG: ${HOMEPAGE_VAR_UPTIME_KUMA_STATUS_SLUG:-homelab}
     volumes:
