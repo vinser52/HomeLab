@@ -8,7 +8,7 @@ Caddy connects to `prowlarr:9696` on the shared `proxy` network. The application
 
 ## Image And Runtime State
 
-Pinned image: `lscr.io/linuxserver/prowlarr:2.6.5.5623-ls163`.
+Image: `lscr.io/linuxserver/prowlarr`.
 
 Configuration, API keys, and the database live in `${HOMELAB_STATE_DIR}/prowlarr/config`, mounted at `/config`. This is runtime state outside Git.
 
