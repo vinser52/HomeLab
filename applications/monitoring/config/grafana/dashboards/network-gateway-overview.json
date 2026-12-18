@@ -145,7 +145,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "fritz_update_available{serial=\"$serial\"} * on(serial) group_right() fritz_uptime_seconds_total",
+          "expr": "fritz_update_available{serial=\"$serial\"} * on(job,instance,serial) group_left(modelname,softwareversion) fritz_device_info{serial=\"$serial\"}",
           "legendFormat": "",
           "range": false,
           "refId": "A",
@@ -949,7 +949,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "clamp_min(max_over_time(fritz_wan_data_bytes_total{serial=\"$serial\"}[24h]) - min_over_time(fritz_wan_data_bytes_total{serial=\"$serial\"}[24h]), 0) and on(serial,direction) (time() - min_over_time(timestamp(fritz_wan_data_bytes_total{serial=\"$serial\"})[24h:15s]) >= 82800)",
+          "expr": "clamp_min(max_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\"}[24h]) - min_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\"}[24h]), 0) and on(serial,direction) (time() - min_over_time(timestamp(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\"})[24h:15s]) >= 82800)",
           "legendFormat": "{{direction}}",
           "range": true,
           "refId": "A"
@@ -1023,7 +1023,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "clamp_min(max_over_time(fritz_wan_data_bytes_total{serial=\"$serial\"}[30d]) - min_over_time(fritz_wan_data_bytes_total{serial=\"$serial\"}[30d]), 0) and on(serial,direction) (time() - min_over_time(timestamp(fritz_wan_data_bytes_total{serial=\"$serial\"})[30d:15s]) >= 2505600)",
+          "expr": "clamp_min(max_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\"}[30d]) - min_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\"}[30d]), 0) and on(serial,direction) (time() - min_over_time(timestamp(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\"})[30d:15s]) >= 2505600)",
           "legendFormat": "{{direction}}",
           "range": true,
           "refId": "A"
@@ -1148,7 +1148,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "clamp_min(max_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",direction=\"rx\"}[1h]) - min_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",direction=\"rx\"}[1h]), 0) and on(serial,direction) (time() - min_over_time(timestamp(fritz_wan_data_bytes_total{serial=\"$serial\",direction=\"rx\"})[1h:15s]) >= 3300)",
+          "expr": "clamp_min(max_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\",direction=\"rx\"}[1h]) - min_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\",direction=\"rx\"}[1h]), 0) and on(serial,direction) (time() - min_over_time(timestamp(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\",direction=\"rx\"})[1h:15s]) >= 3300)",
           "legendFormat": "Download",
           "range": true,
           "refId": "A"
@@ -1159,7 +1159,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "clamp_min(max_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",direction=\"tx\"}[1h]) - min_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",direction=\"tx\"}[1h]), 0) and on(serial,direction) (time() - min_over_time(timestamp(fritz_wan_data_bytes_total{serial=\"$serial\",direction=\"tx\"})[1h:15s]) >= 3300)",
+          "expr": "clamp_min(max_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\",direction=\"tx\"}[1h]) - min_over_time(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\",direction=\"tx\"}[1h]), 0) and on(serial,direction) (time() - min_over_time(timestamp(fritz_wan_data_bytes_total{serial=\"$serial\",counter_source=\"addon_infos_64\",direction=\"tx\"})[1h:15s]) >= 3300)",
           "legendFormat": "Upload",
           "range": true,
           "refId": "B"
@@ -1271,7 +1271,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "fritz_wifi_associations_count{friendly_name=~\"$box\",enabled=\"1\"}",
+          "expr": "fritz_wifi_associations_count{friendly_name=~\"$box\"} and on(job,instance,serial,wifi_index) (fritz_wifi_enabled{friendly_name=~\"$box\"} == 1)",
           "legendFormat": "{{wifi_name}}",
           "range": true,
           "refId": "A"
@@ -1334,7 +1334,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "fritz_wifi_channel{friendly_name=~\"$box\",enabled=\"1\"}",
+          "expr": "fritz_wifi_channel{friendly_name=~\"$box\"} and on(job,instance,serial,wifi_index) (fritz_wifi_enabled{friendly_name=~\"$box\"} == 1)",
           "legendFormat": "{{wifi_name}}",
           "range": true,
           "refId": "A"

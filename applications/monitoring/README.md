@@ -249,7 +249,9 @@ FRITZ_EXPORTER_USERNAME=homelab-monitoring
 FRITZ_EXPORTER_PASSWORD=
 ```
 
-fritz-exporter v3 listens on `127.0.0.1` by default, so the Compose service explicitly sets `FRITZ_LISTEN_ADDRESS=0.0.0.0` for Prometheus scraping over Docker networking. Extended per-host information is disabled because it can take 20+ seconds on busy networks. The Prometheus scrape interval is 15 seconds so short WAN bursts, such as speed tests, are more likely to be visible without enabling expensive per-host polling.
+The Compose service explicitly sets `FRITZ_LISTEN_ADDRESS=0.0.0.0` for Prometheus scraping over Docker networking. Extended per-host information is disabled because it can take 20+ seconds on busy networks. The Prometheus scrape interval is 15 seconds so short WAN bursts, such as speed tests, are more likely to be visible without enabling expensive per-host polling.
+
+WAN traffic panels select `counter_source="addon_infos_64"` so totals from the 64-bit API are not mixed with the older counter source. Each traffic window remains empty until enough matching history exists; older series remain stored in Prometheus.
 
 ## Validation
 

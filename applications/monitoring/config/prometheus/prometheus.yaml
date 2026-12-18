@@ -54,6 +54,12 @@ scrape_configs:
   - job_name: fritz-exporter
     scrape_interval: 15s
     scrape_timeout: 10s
+    metric_relabel_configs:
+      # Keep totals from the 64-bit API separate from the older counter source.
+      - source_labels: [__name__]
+        regex: fritz_wan_data_bytes_total
+        target_label: counter_source
+        replacement: addon_infos_64
     static_configs:
       - targets:
           - fritz-exporter:9787
