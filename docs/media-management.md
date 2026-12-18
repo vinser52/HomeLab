@@ -23,7 +23,7 @@ Run deployment commands from the repository root on the Ubuntu server. Validatio
 Update these entries in the server's existing local `.env`:
 
 ```env
-HOMELAB_STORAGE_DIR=/home/vinser52/homelab/storage
+HOMELAB_STORAGE_DIR=/homelab/storage
 HOMELAB_UID=1000
 HOMELAB_GID=1000
 HOMELAB_TZ=Europe/Berlin

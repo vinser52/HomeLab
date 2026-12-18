@@ -72,7 +72,7 @@ volumes:
 
 Radarr mounts `${HOMELAB_STORAGE_DIR}/media/Movies` read-write at `/data/media/Movies`; Sonarr mounts `${HOMELAB_STORAGE_DIR}/media/Series` read-write at `/data/media/Series`. Prowlarr mounts no user storage. The library paths remain stable for later download integration, while the initial mounts limit each application to its own collection.
 
-On the current Ubuntu server, the existing storage root is `/home/vinser52/homelab/storage`, with UID/GID `1000:1000`. Set that absolute path in the local `.env`; preserve the deployment's existing state path independently. Repository defaults remain generic. Missing media bind sources fail rather than being automatically created.
+On the current Ubuntu server, the existing storage root is `/homelab/storage`, with UID/GID `1000:1000`. Set that absolute path in the local `.env`; preserve the deployment's existing state path independently. Repository defaults remain generic. Missing media bind sources fail rather than being automatically created.
 
 Downloads are deferred. When introduced, they must live separately from library roots. Review the enclosing mounts and filesystem at that time so downloads and media share a common mount for hardlinks and atomic moves. See [Media Management Setup](media-management.md).
 

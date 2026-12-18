@@ -385,7 +385,7 @@ alert UIDs and leave unrelated rules unchanged.
 
 An operational rollback archive containing configuration and the user crontab is
 available on the NUC at
-`/home/vinser52/homelab/state/storage-monitoring/rollback-native-20261212T181030Z`.
+`/homelab/state/storage-monitoring/rollback-native-20261212T181030Z`.
 
 Grafana and Prometheus store runtime data under `${HOMELAB_STATE_DIR}`.
 Backups and diagnostic artifacts under `${HOMELAB_STATE_DIR}/storage-monitoring`
