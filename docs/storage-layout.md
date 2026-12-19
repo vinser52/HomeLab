@@ -28,6 +28,7 @@ These paths are host-specific and are configured through `.env`.
 |   |-- caddy
 |   |-- jellyfin
 |   |-- technitium
+|   |-- trust
 |   |-- uptime-kuma
 |   `-- ...
 `-- storage
@@ -52,6 +53,7 @@ These paths are host-specific and are configured through `.env`.
 | Radarr | `${HOMELAB_STATE_DIR}/radarr/config` |
 | Sonarr | `${HOMELAB_STATE_DIR}/sonarr/config` |
 | Grafana | `${HOMELAB_STATE_DIR}/grafana/data` |
+| [Shared container CA trust](tls.md#container-ca-trust) | `${HOMELAB_STATE_DIR}/trust/caddy-root.crt` (public CA certificate only) |
 | Prometheus | `${HOMELAB_STATE_DIR}/prometheus/data` |
 | Homepage | Git-managed YAML in `applications/homepage/config/` |
 | Glances | Git-managed config in `applications/glances/config/glances.conf` |

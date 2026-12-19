@@ -31,6 +31,51 @@ Find it on the HomeLab server with:
 find "${HOMELAB_STATE_DIR:-/homelab/state}/caddy/data" -name root.crt
 ```
 
+## Container CA Trust
+
+Containers that make HTTPS requests to HomeLab services need to trust the Caddy
+root CA independently of the host or browser. A single shared public certificate
+is exported to:
+
+```text
+${HOMELAB_STATE_DIR}/trust/caddy-root.crt
+```
+
+Caddy keeps its original CA material in its own state directory. The shared
+`trust` directory contains only public CA certificates, never private keys.
+Keep the directory writable only by its administrative owner, with mode `0755`,
+and public certificates readable with mode `0644`.
+
+With Caddy running, export the public root certificate from the repository root
+on the server, using the configured `HOMELAB_STATE_DIR` (default `/homelab/state`):
+
+```bash
+install -d -m 0755 "${HOMELAB_STATE_DIR:-/homelab/state}/trust"
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "${HOMELAB_STATE_DIR:-/homelab/state}/trust/caddy-root.crt"
+chmod 0644 "${HOMELAB_STATE_DIR:-/homelab/state}/trust/caddy-root.crt"
+docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt | sha256sum
+sha256sum "${HOMELAB_STATE_DIR:-/homelab/state}/trust/caddy-root.crt"
+```
+
+The two SHA256 values must match. Do not mount Caddy's private PKI directory
+into application containers.
+
+Grafana mounts the entire shared directory read-only at `/etc/homelab-ca`,
+with automatic host-directory creation disabled, and points Generic OAuth's
+`tls_client_ca` to `/etc/homelab-ca/caddy-root.crt`. Its `SSL_CERT_DIR` includes
+`/etc/ssl/certs:/etc/homelab-ca` so the default Go HTTP client used for JWKS
+retrieval trusts the same CA while retaining standard trust locations.
+Other HTTPS clients can use the same directory; each application's trust setting
+must point to it explicitly.
+A directory mount makes replacement files visible without remounting an individual
+certificate. Applications may still cache trust and require a restart.
+
+Renewal of service certificates or intermediate certificates under the same root
+does not require changing the shared root. If the root CA itself changes, re-export
+it once, verify the fingerprint, and restart dependent clients to reload trust.
+Update device trust stores as well. Distribution is explicit; Caddy does not
+automatically synchronize this shared export. Keep the export outside Git.
+
 ## macOS Trust Setup
 
 1. Copy `root.crt` from the HomeLab server to the Mac.

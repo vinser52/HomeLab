@@ -25,6 +25,83 @@ Only Grafana is exposed through Caddy. Prometheus, smartctl-exporter, zfs-export
 | technitium-exporter | Technitium DNS metrics exporter | `technitium-exporter:9105` |
 | fritz-exporter | FritzBox gateway metrics exporter | `fritz-exporter:9787` |
 
+## Authentication
+
+Grafana uses Authentik's Generic OAuth/OIDC integration at `https://auth.home.arpa`.
+Personal users authenticate to Authentik; their Grafana accounts are created on
+the first permitted OIDC login. Public Grafana sign-up remains disabled. The
+login page offers both **Sign in with Authentik** and the local password form;
+the local Grafana `admin` account provides recovery access independently of Authentik.
+
+Application access and Grafana privileges are separate:
+
+- The Authentik application's user/group bindings allow entry. Bind `vinser52`
+  explicitly; do not bind `akadmin`, service accounts, or the Authentik admin group.
+  An application without bindings permits all users.
+- The application entitlement `Grafana Server Admins` maps to `GrafanaAdmin`,
+  including server-wide administration. Other users allowed into the application
+  receive `Viewer`. Roles synchronize on OIDC login.
+- Authentik administrators can change these bindings; the restriction prevents
+  ordinary application login, not an administrator changing the access rules.
+
+Grafana validates ID token signatures using
+`https://auth.home.arpa/application/o/grafana/jwks/`, uses PKCE, and refreshes access
+tokens through the `offline_access` scope. It trusts HTTPS through the shared
+`/etc/homelab-ca/caddy-root.crt` mount. `SSL_CERT_DIR` includes the shared directory
+and the standard `/etc/ssl/certs` directory because JWKS retrieval uses Go's
+default HTTP client independently of Generic OAuth's `tls_client_ca`.
+
+Grafana logout ends its own session; an existing Authentik SSO session can permit
+another login without a password prompt.
+
+## Authentik Setup
+
+Create the personal account in the Authentik Admin interface under
+**Directory > Users > New User > Internal User**. Set username `vinser52`, a
+display name, a nonempty email, and **Active**. Open the user's details and use
+**Reset password** to set its login password. Do not assign Authentik superuser
+groups or administrative roles.
+
+Under **Applications > Applications > New Application**, create the following
+application/provider pair:
+
+| Setting | Value |
+| --- | --- |
+| Application name / slug | `Grafana` / `grafana` |
+| Launch URL | `https://grafana.home.arpa` |
+| Policy engine mode | `Any` |
+| Provider type | OAuth2/OpenID Connect |
+| Client type | Confidential |
+| Authentication flow | `default-authentication-flow` |
+| Authorization flow | `default-provider-authorization-explicit-consent` |
+| Invalidation flow | `default-provider-invalidation-flow` |
+| Redirect URI | Strict, Authorization: `https://grafana.home.arpa/login/generic_oauth` |
+| Signing key | Select an existing Authentik signing key for asymmetric JWT signing |
+| Issuer mode | Per-provider issuer, based on the application slug |
+
+Keep the `openid`, profile, and email scope mappings selected and add the application
+entitlements and `offline_access` scope mappings. Grafana requests
+`openid profile email entitlements offline_access`. Keep claims included in the
+ID token; no token encryption key is needed. Leave token lifetimes at their defaults.
+
+On the wizard's bindings step, bind only user `vinser52`. In the application's
+**Application entitlements** tab, create `Grafana Server Admins` and bind
+`vinser52` to it. The entitlement name must match the Compose role expression
+exactly. Application access and entitlement assignment are both required for
+the intended administrator login.
+
+Copy the provider's Client ID and Client Secret into the server's local `.env`
+as `GRAFANA_OIDC_CLIENT_ID` and `GRAFANA_OIDC_CLIENT_SECRET`. These are confidential
+OAuth client credentials, separate from the Homepage widget's API token.
+Compose requires both values. Keep them out of Git.
+
+Prepare the public CA directory as described in
+[TLS](../../docs/tls.md#container-ca-trust) before starting Grafana. Changing its
+environment or mounts requires container recreation.
+
+References: [Authentik integration](https://integrations.goauthentik.io/monitoring/grafana/),
+[Grafana Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/).
+
 ## Runtime Data
 
 Runtime state lives outside Git:
@@ -254,6 +331,15 @@ The Compose service explicitly sets `FRITZ_LISTEN_ADDRESS=0.0.0.0` for Prometheu
 WAN traffic panels select `counter_source="addon_infos_64"` so totals from the 64-bit API are not mixed with the older counter source. Each traffic window remains empty until enough matching history exists; older series remain stored in Prometheus.
 
 ## Validation
+
+Verify authentication through the public Grafana URL:
+
+- In a private browser window, sign in through Authentik as `vinser52` and confirm
+  the Grafana server administrator role and datasource/dashboard access.
+- Confirm OIDC login as `akadmin` is denied.
+- Confirm the local Grafana `admin` account can sign in with its password.
+- Confirm Grafana logout ends the Grafana session; the Authentik SSO session
+  remains independent.
 
 Run Compose validation locally on the MacBook before deployment:
 
