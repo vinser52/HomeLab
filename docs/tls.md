@@ -65,8 +65,9 @@ with automatic host-directory creation disabled, and points Generic OAuth's
 `tls_client_ca` to `/etc/homelab-ca/caddy-root.crt`. Its `SSL_CERT_DIR` includes
 `/etc/ssl/certs:/etc/homelab-ca` so the default Go HTTP client used for JWKS
 retrieval trusts the same CA while retaining standard trust locations.
-Other HTTPS clients can use the same directory; each application's trust setting
-must point to it explicitly.
+Homepage mounts the same directory read-only. Node.js reads
+`NODE_EXTRA_CA_CERTS=/etc/homelab-ca/caddy-root.crt` at startup to trust
+Authentik alongside the standard certificate authorities.
 A directory mount makes replacement files visible without remounting an individual
 certificate. Applications may still cache trust and require a restart.
 

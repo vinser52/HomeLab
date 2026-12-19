@@ -50,6 +50,53 @@ fresh login in a private browser window to confirm the authentication flow
 actually requests the second factor. Do not remove the working session until
 the new login succeeds.
 
+## Application Access
+
+`homelab-users` grants access to applications explicitly bound to that group,
+including [Homepage](../../applications/homepage/README.md#authentication).
+Keep `akadmin` and service accounts outside it. Assign additional application
+privileges separately. An application without access bindings allows all users.
+
+### Group Setup
+
+1. In **Directory > Groups > Create**, create `homelab-users`. Leave superuser
+   status off, with no parent groups or Authentik roles.
+2. In **Directory > Users**, open the personal account (for example, `vinser52`).
+   Choose **Groups > Add to existing group** and select `homelab-users`.
+3. For manually created accounts, use **New User > Internal User**, enter the
+   username, name and email, and set a password using **Reset password**.
+   Repeat step 2 for each account that needs access.
+
+### Invitation Setup
+
+1. Open **Directory > Invitations > New Invitation**. Under **Flow**, select
+   **Create a new enrollment flow with invitation stage**.
+2. Set **Flow Name** to `HomeLab Enrollment`, **Flow Slug** to
+   `homelab-enrollment`, **Invitation Stage Name** to `homelab-invitation`,
+   and **User type** to **Internal**. Disable **Continue flow without invitation**
+   to require a valid invitation. Click **Create Enrollment Flow**.
+3. Before sharing any links, open **Flows and Stages > Stages**. Edit the
+   generated User Write stage `invitation-enrollment-user-write-homelab-enrollment`.
+   Set **Group** to `homelab-users` and save. This applies only to enrollment
+   through this flow. Leave the default authentication flow unchanged.
+4. Verify that opening `https://auth.home.arpa/if/flow/homelab-enrollment/`
+   in a signed-out browser without an invitation cannot create an account.
+
+### Invite a User
+
+1. Under **Directory > Invitations > New Invitation**, select the existing
+   **HomeLab Enrollment** flow. Give the invitation a unique name, enable
+   **Single use** and set a short expiration (for example, 48 hours).
+2. Click **Create Invitation > Copy Link**. Share the link privately with the
+   intended recipient. Anyone with the link and network access can redeem it.
+   Copying the link requires no SMTP configuration.
+3. The recipient opens the link while signed out, chooses a username and
+   password, and supplies a name and email. Verify membership under
+   **Directory > Users > [username] > Groups**.
+
+See [Invitations](https://docs.goauthentik.io/users-sources/user/invitations/)
+and [User Write](https://docs.goauthentik.io/add-secure-apps/flows-stages/stages/user_write/).
+
 ## Health
 
 The three containers have Docker health checks. `ak healthcheck` checks the

@@ -23,6 +23,63 @@ Service cards in `services.yaml` use explicit icon names so the HomeLab landing 
 
 Homepage intentionally contains no committed secrets. Authenticated widgets use `.env` placeholders so tokens stay local to the deployment.
 
+## Authentication
+
+Homepage shows a sign-in button for Authentik and uses OpenID Connect with
+PKCE. The Authentik application binding restricts sign-in to
+`homelab-users`. There is no local password fallback when OIDC is configured.
+Homepage keeps its own session, so removing group membership can block a new
+login while an existing session remains valid.
+
+All members see the same dashboard and widget data. Widgets use shared service
+credentials. Access to each linked application is governed separately.
+
+## OIDC Setup
+
+1. Configure [group membership](../../infrastructure/authentik/README.md#group-setup)
+   and verify the [shared Caddy CA](../../docs/tls.md#container-ca-trust) is
+   available at `${HOMELAB_STATE_DIR}/trust/caddy-root.crt`.
+2. In Authentik, open **Applications > Applications > New Application** and
+   create an application with a new provider using these settings.
+
+   | Setting | Value |
+   | --- | --- |
+   | Name / slug | `Homepage` / `homepage` |
+   | Launch URL | `https://homepage.home.arpa` |
+   | Policy engine mode | Any |
+   | Provider / client type | OAuth2/OpenID Connect / Confidential |
+   | Grant Types | Authorization Code only |
+   | Authentication flow | `default-authentication-flow` |
+   | Authorization flow | `default-provider-authorization-explicit-consent` |
+   | Invalidation flow | `default-provider-invalidation-flow` |
+   | Redirect URI | Strict, Authorization, `https://homepage.home.arpa/api/auth/callback/homepage-oidc` |
+   | Signing Key / Encryption Key | Existing Authentik signing key / leave encryption unset |
+   | Scopes | `openid`, `profile`, `email` |
+   | Include claims in id_token | Enabled |
+   | Issuer mode | Per provider, based on the application slug |
+
+3. On the bindings step, bind only the **Group** `homelab-users`. Verify the
+   binding is enabled. An empty binding list allows every Authentik user.
+4. Save the provider's Client ID and Client Secret as `HOMEPAGE_OIDC_CLIENT_ID`
+   and `HOMEPAGE_OIDC_CLIENT_SECRET` in the server's local `.env`. Generate
+   `HOMEPAGE_AUTH_SECRET` once with `openssl rand -hex 32` for Homepage sessions.
+   Keep all three values separate from the Authentik widget token. Compose
+   requires all three values when loading the project.
+5. In Uptime Kuma, set the Homepage HTTP monitor to GET
+   `http://homepage:3000/api/healthcheck`. The endpoint returns `up` without
+   a session and avoids monitoring the login page.
+
+## Authentication Checks
+
+After recreating Homepage, check that a private window reaches the sign-in
+page and an unauthenticated request to `/api/services/proxy` returns HTTP 401.
+Verify that `vinser52` can sign in and see widget data, that `akadmin` is
+denied in a separate session, and that Uptime Kuma reports **Up**.
+
+See [Homepage authentication](https://gethomepage.dev/installation/#security-authentication).
+
+## Widgets
+
 Enabled widgets:
 
 - Glances: CPU, memory, disk usage, and uptime from the Glances API.

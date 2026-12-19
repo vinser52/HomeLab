@@ -9,6 +9,16 @@ services:
     environment:
       # Allow requests through Caddy and Uptime Kuma's internal HTTP monitor.
       HOMEPAGE_ALLOWED_HOSTS: homepage.home.arpa,homepage:3000
+      HOMEPAGE_AUTH_ENABLED: "true"
+      HOMEPAGE_AUTH_SECRET: ${HOMEPAGE_AUTH_SECRET:?Set HOMEPAGE_AUTH_SECRET in .env}
+      HOMEPAGE_EXTERNAL_URL: https://homepage.home.arpa
+      HOMEPAGE_OIDC_ISSUER: https://auth.home.arpa/application/o/homepage/
+      HOMEPAGE_OIDC_CLIENT_ID: ${HOMEPAGE_OIDC_CLIENT_ID:?Set HOMEPAGE_OIDC_CLIENT_ID in .env}
+      HOMEPAGE_OIDC_CLIENT_SECRET: ${HOMEPAGE_OIDC_CLIENT_SECRET:?Set HOMEPAGE_OIDC_CLIENT_SECRET in .env}
+      HOMEPAGE_OIDC_NAME: Authentik
+      HOMEPAGE_OIDC_SCOPE: openid profile email
+      HOMEPAGE_OIDC_AUTO_LOGIN: "false"
+      NODE_EXTRA_CA_CERTS: /etc/homelab-ca/caddy-root.crt
       # Homepage's Technitium widget expects this container variable name.
       HOMEPAGE_VAR_TECHNITIUM_API_KEY: ${TECHNITIUM_API_TOKEN:-}
       HOMEPAGE_VAR_AUTHENTIK_API_KEY: ${AUTHENTIK_API_TOKEN:-}
@@ -19,5 +29,11 @@ services:
       HOMEPAGE_VAR_UPTIME_KUMA_STATUS_SLUG: ${HOMEPAGE_VAR_UPTIME_KUMA_STATUS_SLUG:-homelab}
     volumes:
       - ./config:/app/config
+      - type: bind
+        source: ${HOMELAB_STATE_DIR:-/homelab/state}/trust
+        target: /etc/homelab-ca
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - proxy

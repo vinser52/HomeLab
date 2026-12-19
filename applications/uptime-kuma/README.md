@@ -37,7 +37,7 @@ After deployment, create simple HTTP monitors manually in the Uptime Kuma UI:
 
 | Monitor | URL |
 | --- | --- |
-| Homepage | `https://homepage.home.arpa` |
+| Homepage | `http://homepage:3000/api/healthcheck` |
 | DNS Web UI | `https://dns.home.arpa` |
 | OpenSpeedTest | `https://speedtest.home.arpa` |
 | Glances | `https://glances.home.arpa` |
@@ -46,4 +46,6 @@ Do not configure notifications yet.
 
 Do not configure public status pages yet.
 
-Docker socket access is intentionally not enabled. Uptime Kuma only needs to make HTTPS requests to service URLs for the current HomeLab availability checks.
+The Homepage monitor uses an unauthenticated GET over the Docker `proxy` network.
+Expect HTTP 200 and `up`. This checks Homepage independently of Caddy and OIDC.
+Docker socket access is intentionally not enabled.

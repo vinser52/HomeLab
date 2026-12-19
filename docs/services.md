@@ -118,7 +118,7 @@ https://homepage.home.arpa
 
 Caddy routes `homepage.home.arpa` to the `homepage` Docker service on port `3000`. The Homepage container does not publish ports directly to the LAN and is reachable only through Caddy.
 
-Homepage configuration is stored in `applications/homepage/config/` and committed to Git. It intentionally contains no committed secrets. Authenticated widgets should use local `.env` placeholders so tokens stay out of the repository.
+Homepage uses [Authentik OIDC](../applications/homepage/README.md#authentication) for members of `homelab-users`. Dashboard configuration lives in `applications/homepage/config/`. OIDC credentials, the session secret and widget tokens stay in the server's local `.env`.
 
 Homepage gets live host metrics from Glances over the internal Docker `proxy` network.
 
@@ -162,12 +162,12 @@ Initial monitors should be added manually through the Uptime Kuma UI:
 
 | Monitor | URL |
 | --- | --- |
-| Homepage | `https://homepage.home.arpa` |
+| Homepage | `http://homepage:3000/api/healthcheck` |
 | DNS Web UI | `https://dns.home.arpa` |
 | OpenSpeedTest | `https://speedtest.home.arpa` |
 | Glances | `https://glances.home.arpa` |
 
-Use simple HTTP monitors with HTTPS URLs after TLS works and the Caddy root CA is trusted where needed. Notifications and public status pages are intentionally not configured yet.
+The Homepage check uses the internal health endpoint to avoid following a login redirect. For HTTPS monitors, ensure Uptime Kuma trusts the Caddy root CA. Notifications and public status pages are intentionally not configured yet.
 
 ## Jellyfin
 
