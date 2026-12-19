@@ -42,6 +42,18 @@
         href: https://jellyfin.home.arpa
         description: Media streaming
         icon: jellyfin.png
+        widget:
+          type: jellyfin
+          url: http://jellyfin:8096
+          key: "{{HOMEPAGE_VAR_JELLYFIN_API_KEY}}"
+          version: 2
+          enableBlocks: true
+          enableNowPlaying: true
+          enableMediaControl: false
+          fields:
+            - movies
+            - series
+            - episodes
     - Prowlarr:
         href: https://prowlarr.home.arpa
         description: Media indexer management

@@ -28,6 +28,7 @@ Enabled widgets:
 - Glances: CPU, memory, disk usage, and uptime from the Glances API.
 - Technitium: DNS query and cache statistics from the Technitium API.
 - Authentik: user count, successful and failed logins, and application authorizations over the last 24 hours.
+- Jellyfin: movie, series, and episode counts, plus current playback sessions.
 - Date & Time.
 
 Homepage gets live host metrics from Glances at `http://glances:61208` over the shared Docker `proxy` network. The standalone Glances UI provides deeper live details such as network throughput and load average.
@@ -91,3 +92,31 @@ Do not configure notifications or public/external status publishing yet.
 Homepage receives disk metrics from Glances and does not mount the host filesystem.
 
 Docker socket access is intentionally not enabled. Docker integration can be added later if there is a real operational need.
+
+## Jellyfin Widget
+
+The Jellyfin card connects to `http://jellyfin:8096` over the shared Docker
+`proxy` network. It uses widget `version: 2` for the pinned Jellyfin 12.4 image.
+Library counts and current playback sessions are enabled; playback controls are
+disabled so the landing page only displays information.
+
+To configure the widget:
+
+1. Open `https://jellyfin.home.arpa` as a Jellyfin administrator.
+2. Under **Dashboard > Advanced > API Keys**, create a dedicated key named
+   `homepage`.
+3. Store its value as `JELLYFIN_API_KEY` in the Ubuntu server's local `.env`.
+   Compose passes it to Homepage as `HOMEPAGE_VAR_JELLYFIN_API_KEY`. Keep the
+   value out of Git and `services.yaml`.
+4. From the repository root on the Ubuntu server, validate and recreate Homepage
+   to load the updated environment:
+
+   ```bash
+   docker compose config --quiet
+   docker compose up -d --no-deps homepage
+   ```
+
+5. Open `https://homepage.home.arpa` and confirm library counts appear on the
+   Jellyfin card. Start playback to verify the current-session display.
+
+See the [Homepage Jellyfin widget documentation](https://gethomepage.dev/widgets/services/jellyfin/).
