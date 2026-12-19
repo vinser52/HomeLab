@@ -52,20 +52,24 @@ the new login succeeds.
 
 ## Application Access
 
-`homelab-users` grants access to applications explicitly bound to that group,
-including [Homepage](../../applications/homepage/README.md#authentication).
-Keep `akadmin` and service accounts outside it. Assign additional application
-privileges separately. An application without access bindings allows all users.
+The invitation flow assigns `homelab-users` for
+[Homepage](../../applications/homepage/README.md#authentication). Access to
+[Grafana](../../applications/monitoring/README.md#authentication) requires
+separate group membership. Keep `akadmin` and service accounts outside these
+groups. An application without access bindings allows all users.
 
 ### Group Setup
 
-1. In **Directory > Groups > Create**, create `homelab-users`. Leave superuser
-   status off, with no parent groups or Authentik roles.
-2. In **Directory > Users**, open the personal account (for example, `vinser52`).
-   Choose **Groups > Add to existing group** and select `homelab-users`.
-3. For manually created accounts, use **New User > Internal User**, enter the
-   username, name and email, and set a password using **Reset password**.
-   Repeat step 2 for each account that needs access.
+1. In **Directory > Groups > Create**, create `homelab-users`, `grafana-users`
+   and `grafana-admins` as independent groups. Leave superuser status off,
+   with no parent groups or Authentik roles.
+2. For manual enrollment, use **Directory > Users > New User > Internal User**.
+   Enter the username, name and email, then set a password using **Reset password**.
+   Add the user to `homelab-users` manually for Homepage access.
+3. To assign a group, open the account under **Directory > Users** and select
+   **Groups > Add to existing group**. For Grafana, assign `grafana-users`
+   for viewing or `grafana-admins` for server administration. Neither group
+   grants administrative privileges in Authentik.
 
 ### Invitation Setup
 

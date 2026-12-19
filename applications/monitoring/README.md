@@ -33,16 +33,19 @@ the first permitted OIDC login. Public Grafana sign-up remains disabled. The
 login page offers both **Sign in with Authentik** and the local password form;
 the local Grafana `admin` account provides recovery access independently of Authentik.
 
-Application access and Grafana privileges are separate:
+Authentik permits OIDC login through either Grafana group. Grafana then evaluates
+`GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH` in [compose.yaml](compose.yaml)
+on each OIDC login.
 
-- The Authentik application's user/group bindings allow entry. Bind `vinser52`
-  explicitly; do not bind `akadmin`, service accounts, or the Authentik admin group.
-  An application without bindings permits all users.
-- The application entitlement `Grafana Server Admins` maps to `GrafanaAdmin`,
-  including server-wide administration. Other users allowed into the application
-  receive `Viewer`. Roles synchronize on OIDC login.
-- Authentik administrators can change these bindings; the restriction prevents
-  ordinary application login, not an administrator changing the access rules.
+| Grafana group membership | Application entitlement | Result |
+| --- | --- | --- |
+| Neither group | None | OIDC login denied |
+| `grafana-users` only | None | Viewer |
+| `grafana-admins`, with or without `grafana-users` | `Grafana Server Admins` | Server administrator and organization Admin |
+
+`homelab-users` alone grants no Grafana access. Grafana assigns `Viewer` to
+anyone admitted without the admin entitlement. A direct application binding
+would let a user keep signing in after removal from both groups.
 
 Grafana validates ID token signatures using
 `https://auth.home.arpa/application/o/grafana/jwks/`, uses PKCE, and refreshes access
@@ -56,11 +59,9 @@ another login without a password prompt.
 
 ## Authentik Setup
 
-Create the personal account in the Authentik Admin interface under
-**Directory > Users > New User > Internal User**. Set username `vinser52`, a
-display name, a nonempty email, and **Active**. Open the user's details and use
-**Reset password** to set its login password. Do not assign Authentik superuser
-groups or administrative roles.
+Follow [Authentik group setup](../../infrastructure/authentik/README.md#group-setup)
+to create the groups and assign personal accounts. Use an active account with
+a nonempty email address.
 
 Under **Applications > Applications > New Application**, create the following
 application/provider pair:
@@ -72,7 +73,8 @@ application/provider pair:
 | Policy engine mode | `Any` |
 | Provider type | OAuth2/OpenID Connect |
 | Client type | Confidential |
-| Authentication flow | `default-authentication-flow` |
+| Grant Types | Authorization Code and Refresh Token only |
+| Authentication flow | Leave unset to use the brand default (`default-authentication-flow`) |
 | Authorization flow | `default-provider-authorization-explicit-consent` |
 | Invalidation flow | `default-provider-invalidation-flow` |
 | Redirect URI | Strict, Authorization: `https://grafana.home.arpa/login/generic_oauth` |
@@ -84,11 +86,15 @@ entitlements and `offline_access` scope mappings. Grafana requests
 `openid profile email entitlements offline_access`. Keep claims included in the
 ID token; no token encryption key is needed. Leave token lifetimes at their defaults.
 
-On the wizard's bindings step, bind only user `vinser52`. In the application's
-**Application entitlements** tab, create `Grafana Server Admins` and bind
-`vinser52` to it. The entitlement name must match the Compose role expression
-exactly. Application access and entitlement assignment are both required for
-the intended administrator login.
+1. On the wizard's bindings step, bind the groups `grafana-users` and
+   `grafana-admins` to the application. Keep both bindings enabled with
+   **Negate Result** off. An application without bindings permits every user.
+2. Under **Application entitlements**, create `Grafana Server Admins`. The
+   name must match the Compose role expression exactly. Expand the entitlement
+   and bind only `grafana-admins`.
+3. Check **Policy / Group / User Bindings** for the two group bindings and
+   **Application entitlements** for the single admin group binding. Keep
+   both lists free of direct user bindings.
 
 Copy the provider's Client ID and Client Secret into the server's local `.env`
 as `GRAFANA_OIDC_CLIENT_ID` and `GRAFANA_OIDC_CLIENT_SECRET`. These are confidential
@@ -334,9 +340,11 @@ WAN traffic panels select `counter_source="addon_infos_64"` so totals from the 6
 
 Verify authentication through the public Grafana URL:
 
-- In a private browser window, sign in through Authentik as `vinser52` and confirm
-  the Grafana server administrator role and datasource/dashboard access.
-- Confirm OIDC login as `akadmin` is denied.
+- Start a fresh OIDC login as a member of `grafana-admins` and confirm server
+  administrator privileges, the organization Admin role and dashboard access.
+- With a member of `grafana-users` outside `grafana-admins`, verify the Viewer
+  role and absence of server administration privileges.
+- Confirm OIDC login is denied for accounts outside both groups, including `akadmin`.
 - Confirm the local Grafana `admin` account can sign in with its password.
 - Confirm Grafana logout ends the Grafana session; the Authentik SSO session
   remains independent.
