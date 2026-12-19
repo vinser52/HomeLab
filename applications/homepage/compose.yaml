@@ -25,6 +25,7 @@ services:
       HOMEPAGE_VAR_JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
       HOMEPAGE_VAR_RADARR_API_KEY: ${RADARR_API_KEY:-}
       HOMEPAGE_VAR_SONARR_API_KEY: ${SONARR_API_KEY:-}
+      HOMEPAGE_VAR_PROWLARR_API_KEY: ${PROWLARR_API_KEY:-}
       # Homepage's Uptime Kuma widget reads a local status page by slug.
       HOMEPAGE_VAR_UPTIME_KUMA_STATUS_SLUG: ${HOMEPAGE_VAR_UPTIME_KUMA_STATUS_SLUG:-homelab}
     volumes:

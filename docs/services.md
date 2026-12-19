@@ -187,7 +187,7 @@ Prowlarr, Radarr, and Sonarr are reachable through Caddy at `https://prowlarr.ho
 
 Prowlarr manages indexers. Radarr scans and manages `${HOMELAB_STORAGE_DIR}/media/Movies` at `/data/media/Movies`; Sonarr uses `${HOMELAB_STORAGE_DIR}/media/Series` at `/data/media/Series`. Both need write access for library management. Runtime configuration, API keys, and databases live outside Git under the state paths above.
 
-The first phase imports existing media as unmonitored with renaming disabled. Download clients, download folders, and indexer selection are deferred. See [Media Management Setup](media-management.md) for deployment and UI configuration. Homepage has links for all three, plus Radarr and Sonarr widgets for library, wanted, and queue counts. Widget API keys stay in the server's local `.env`; see [Homepage](../applications/homepage/README.md#radarr-and-sonarr-widgets) for setup. Uptime Kuma monitors may be added manually after authentication and routing are verified.
+The first phase imports existing media as unmonitored with renaming disabled. Download clients, download folders, and indexer selection are deferred. See [Media Management Setup](media-management.md) for deployment and UI configuration. Homepage has links for all three, Radarr and Sonarr widgets for library, wanted, and queue counts, and a Prowlarr widget for indexer query, grab, and failure counts. Widget API keys stay in the server's local `.env`; see [Homepage](../applications/homepage/README.md#radarr-and-sonarr-widgets) and [Prowlarr widget setup](../applications/homepage/README.md#prowlarr-widget). Uptime Kuma monitors may be added manually after authentication and routing are verified.
 
 ## Monitoring
 

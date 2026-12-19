@@ -89,6 +89,7 @@ Enabled widgets:
 - Authentik: user count, successful and failed logins, and application authorizations over the last 24 hours.
 - Jellyfin: movie, series, and episode counts, plus current playback sessions.
 - Radarr and Sonarr: library counts, wanted items, and download queue counts.
+- Prowlarr: indexer query, grab, and failure counts.
 - Date & Time.
 
 Homepage gets live host metrics from Glances at `http://glances:61208` over the shared Docker `proxy` network. The standalone Glances UI provides deeper live details such as network throughput and load average.
@@ -207,3 +208,28 @@ API errors. Download clients are not required to display library counts.
 
 See the [Radarr](https://gethomepage.dev/widgets/services/radarr/) and
 [Sonarr](https://gethomepage.dev/widgets/services/sonarr/) widget documentation.
+
+## Prowlarr Widget
+
+The Prowlarr card uses the built-in widget at `http://prowlarr:9696` over the
+shared Docker `proxy` network. It shows indexer queries, grabs, failed queries,
+and failed grabs.
+
+Use the existing API key from **Settings > General > Security** in Prowlarr.
+Store it as `PROWLARR_API_KEY` in the Ubuntu server's local `.env`; Compose
+passes it to Homepage as `HOMEPAGE_VAR_PROWLARR_API_KEY`. Keep the key out of
+Git and `services.yaml`. Homepage does not mount Prowlarr runtime state.
+
+After updating `.env` and pulling the configuration, validate and recreate
+Homepage from the repository root on the Ubuntu server:
+
+```bash
+docker compose config --quiet
+docker compose up -d --no-deps homepage
+```
+
+Open `https://homepage.home.arpa`, sign in, and confirm the Prowlarr card shows
+counts without API errors. With no configured indexers or activity, zero counts
+are expected; adding indexers is not required for this widget.
+
+See the [Prowlarr widget documentation](https://gethomepage.dev/widgets/services/prowlarr/).

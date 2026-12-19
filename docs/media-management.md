@@ -96,7 +96,7 @@ A setup page, login redirect, or authentication response is expected; a Caddy `5
 
 In each application, configure Forms authentication and require authentication for all requests, including local addresses. Create administrator credentials in the UI and leave URL Base empty because each application has its own hostname. Keep the application HTTP listener enabled internally; Caddy provides client-facing HTTPS.
 
-Store credentials and API keys only in runtime configuration. Homepage uses the existing Radarr and Sonarr API keys, stored in the server's local `.env` as `RADARR_API_KEY` and `SONARR_API_KEY`, for library, wanted, and queue counts. See [Homepage widget setup](../applications/homepage/README.md#radarr-and-sonarr-widgets). Prowlarr remains a link without an authenticated widget.
+Store credentials and API keys only in runtime configuration. Homepage uses the existing Radarr and Sonarr API keys, stored in the server's local `.env` as `RADARR_API_KEY` and `SONARR_API_KEY`, for library, wanted, and queue counts. See [Homepage widget setup](../applications/homepage/README.md#radarr-and-sonarr-widgets). The Prowlarr widget uses `PROWLARR_API_KEY` from the same `.env` for indexer query, grab, and failure counts; see [Prowlarr widget setup](../applications/homepage/README.md#prowlarr-widget).
 
 In Radarr and Sonarr:
 
