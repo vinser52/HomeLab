@@ -219,6 +219,10 @@ New architectural patterns should emerge only after at least two real use cases.
 
 Avoid introducing abstractions for hypothetical future needs.
 
+## Required Approval
+
+Never commit, push, or deploy without the user's explicit approval for that action and the current changes. Approval for a previous change does not carry over.
+
 ## Preferred Development Workflow
 
 When implementing a feature:
