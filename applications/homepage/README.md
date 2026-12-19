@@ -72,7 +72,9 @@ credentials. Access to each linked application is governed separately.
 ## Authentication Checks
 
 After recreating Homepage, check that a private window reaches the sign-in
-page and an unauthenticated request to `/api/services/proxy` returns HTTP 401.
+page. Without a session, `/api/services/proxy` should redirect to `/auth/signin`
+(HTTP 307) without returning widget data. Check the first response before
+following redirects.
 Verify that `vinser52` can sign in and see widget data, that `akadmin` is
 denied in a separate session, and that Uptime Kuma reports **Up**.
 
