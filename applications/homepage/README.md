@@ -29,6 +29,7 @@ Enabled widgets:
 - Technitium: DNS query and cache statistics from the Technitium API.
 - Authentik: user count, successful and failed logins, and application authorizations over the last 24 hours.
 - Jellyfin: movie, series, and episode counts, plus current playback sessions.
+- Radarr and Sonarr: library counts, wanted items, and download queue counts.
 - Date & Time.
 
 Homepage gets live host metrics from Glances at `http://glances:61208` over the shared Docker `proxy` network. The standalone Glances UI provides deeper live details such as network throughput and load average.
@@ -120,3 +121,30 @@ To configure the widget:
    Jellyfin card. Start playback to verify the current-session display.
 
 See the [Homepage Jellyfin widget documentation](https://gethomepage.dev/widgets/services/jellyfin/).
+
+## Radarr and Sonarr Widgets
+
+The media cards use the built-in Radarr and Sonarr widgets at
+`http://radarr:7878` and `http://sonarr:8989` over the shared Docker `proxy`
+network. Each shows its library size, wanted items, and download queue count.
+Detailed queue listings remain disabled.
+
+Use the existing application API keys from **Settings > General > Security**
+in each application. Store them as `RADARR_API_KEY` and `SONARR_API_KEY` in the
+Ubuntu server's local `.env`. Compose passes them to Homepage as
+`HOMEPAGE_VAR_RADARR_API_KEY` and `HOMEPAGE_VAR_SONARR_API_KEY`. Keep the keys
+out of Git and `services.yaml`; Homepage does not mount application state.
+
+After updating `.env` and pulling the configuration, run from the repository
+root on the Ubuntu server:
+
+```bash
+docker compose config --quiet
+docker compose up -d --no-deps homepage
+```
+
+Open `https://homepage.home.arpa` and confirm both cards show counts without
+API errors. Download clients are not required to display library counts.
+
+See the [Radarr](https://gethomepage.dev/widgets/services/radarr/) and
+[Sonarr](https://gethomepage.dev/widgets/services/sonarr/) widget documentation.

@@ -62,10 +62,26 @@
         href: https://radarr.home.arpa
         description: Movie library management
         icon: radarr.png
+        widget:
+          type: radarr
+          url: http://radarr:7878
+          key: "{{HOMEPAGE_VAR_RADARR_API_KEY}}"
+          fields:
+            - movies
+            - wanted
+            - queued
     - Sonarr:
         href: https://sonarr.home.arpa
         description: Series library management
         icon: sonarr.png
+        widget:
+          type: sonarr
+          url: http://sonarr:8989
+          key: "{{HOMEPAGE_VAR_SONARR_API_KEY}}"
+          fields:
+            - series
+            - wanted
+            - queued
 - Utilities:
     - OpenSpeedTest:
         href: https://speedtest.home.arpa
