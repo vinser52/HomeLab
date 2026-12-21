@@ -54,22 +54,24 @@ the new login succeeds.
 
 The invitation flow assigns `homelab-users` for
 [Homepage](../../applications/homepage/README.md#authentication). Access to
-[Grafana](../../applications/monitoring/README.md#authentication) requires
-separate group membership. Keep `akadmin` and service accounts outside these
+[Grafana](../../applications/monitoring/README.md#authentication) and the
+[Technitium console](../../docs/dns.md#web-ui-authentication) requires
+separate group memberships. Keep `akadmin` and service accounts outside these
 groups. An application without access bindings allows all users.
 
 ### Group Setup
 
-1. In **Directory > Groups > Create**, create `homelab-users`, `grafana-users`
-   and `grafana-admins` as independent groups. Leave superuser status off,
+1. In **Directory > Groups > Create**, create `homelab-users`, `grafana-users`,
+   `grafana-admins` and `technitium-admins` as independent groups. Leave superuser status off,
    with no parent groups or Authentik roles.
 2. For manual enrollment, use **Directory > Users > New User > Internal User**.
    Enter the username, name and email, then set a password using **Reset password**.
    Add the user to `homelab-users` manually for Homepage access.
 3. To assign a group, open the account under **Directory > Users** and select
    **Groups > Add to existing group**. For Grafana, assign `grafana-users`
-   for viewing or `grafana-admins` for server administration. Neither group
-   grants administrative privileges in Authentik.
+   for viewing or `grafana-admins` for server administration. Assign
+   `technitium-admins` only to full Technitium administrators. These groups
+   grant no administrative privileges in Authentik.
 
 ### Invitation Setup
 

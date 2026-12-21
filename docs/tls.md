@@ -68,6 +68,11 @@ retrieval trusts the same CA while retaining standard trust locations.
 Homepage mounts the same directory read-only. Node.js reads
 `NODE_EXTRA_CA_CERTS=/etc/homelab-ca/caddy-root.crt` at startup to trust
 Authentik alongside the standard certificate authorities.
+Technitium mounts the same directory read-only and sets
+`SSL_CERT_DIR=/etc/ssl/certs:/etc/homelab-ca` for .NET's OIDC requests.
+Create the shared directory before starting Technitium, even on a new host
+where Caddy has yet to generate its root. Export the CA before testing SSO.
+
 A directory mount makes replacement files visible without remounting an individual
 certificate. Applications may still cache trust and require a restart.
 

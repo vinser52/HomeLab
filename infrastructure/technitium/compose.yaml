@@ -14,6 +14,16 @@ services:
     environment:
       DNS_SERVER_DOMAIN: ${LOCAL_DOMAIN:-home.arpa}
       DNS_SERVER_ADMIN_PASSWORD: ${DNS_SERVER_ADMIN_PASSWORD}
+      # Only used when creating auth.config. Keep existing installations in sync via the Web UI.
+      DNS_SERVER_SSO_ENABLED: "true"
+      DNS_SERVER_SSO_AUTHORITY: https://auth.home.arpa/application/o/technitium/
+      DNS_SERVER_SSO_CLIENT_ID: ${TECHNITIUM_OIDC_CLIENT_ID:-}
+      DNS_SERVER_SSO_CLIENT_SECRET: ${TECHNITIUM_OIDC_CLIENT_SECRET:-}
+      DNS_SERVER_SSO_SCOPES: "openid profile email"
+      DNS_SERVER_SSO_ALLOW_SIGNUP: "true"
+      DNS_SERVER_SSO_ALLOW_SIGNUP_ONLY_FOR_MAPPED_USERS: "true"
+      DNS_SERVER_SSO_GROUP_MAP: "technitium-admins:Administrators"
+      SSL_CERT_DIR: /etc/ssl/certs:/etc/homelab-ca
       # Recursive resolution is limited to private networks on the LAN.
       DNS_SERVER_RECURSION: AllowOnlyForPrivateNetworks
       DNS_SERVER_LOG_USING_LOCAL_TIME: "true"
@@ -21,6 +31,12 @@ services:
     volumes:
       - ${HOMELAB_STATE_DIR:-/homelab/state}/technitium/config:/etc/dns
       - ${HOMELAB_STATE_DIR:-/homelab/state}/technitium/logs:/var/log/technitium/dns
+      - type: bind
+        source: ${HOMELAB_STATE_DIR:-/homelab/state}/trust
+        target: /etc/homelab-ca
+        read_only: true
+        bind:
+          create_host_path: false
     # Expands the ephemeral source port range to match the upstream example.
     sysctls:
       net.ipv4.ip_local_port_range: "1024 65535"

@@ -9,7 +9,10 @@
 
 dns.home.arpa {
     tls internal
-    reverse_proxy technitium:5380
+    reverse_proxy technitium:5380 {
+        header_up X-Real-IP {remote_host}
+        header_up -X-Forwarded-Prefix
+    }
 }
 
 auth.home.arpa {

@@ -78,6 +78,96 @@ https://dns.home.arpa
 
 Access the Technitium Web UI through Caddy over LAN-only HTTPS using Caddy's internal CA, not directly at `http://192.168.178.2:5380`.
 
+### Web UI Authentication
+
+Technitium supports both local passwords and Authentik OIDC. The Authentik
+application admits only `technitium-admins`. Technitium maps that group to
+`Administrators`, which grants full control including users and SSO settings.
+The first login creates an SSO account, normally named after the user's email.
+Group membership syncs at login. To revoke access immediately, remove the
+Authentik membership and terminate the user's active Technitium sessions.
+
+Caddy forwards the public host and scheme, sets `X-Real-IP` to the client IP
+and removes `X-Forwarded-Prefix` because the console runs at the site root.
+Technitium must trust Caddy under **Settings > Web Service > Reverse Proxy
+Addresses** to build the HTTPS callback. DNS queries and monitoring API tokens
+work independently of OIDC.
+
+### Authentik Setup
+
+1. Follow [Group Setup](../infrastructure/authentik/README.md#group-setup) to
+   create `technitium-admins` and add the personal administrator account.
+2. Under **Applications > Applications > New Application**, create an
+   application with a new OAuth2/OpenID Connect provider.
+
+   | Setting | Value |
+   | --- | --- |
+   | Name / slug | `Technitium DNS` / `technitium` |
+   | Launch URL | `https://dns.home.arpa` |
+   | Policy engine mode | Any |
+   | Client type / grant types | Confidential / Authorization Code only |
+   | Authentication flow | Brand default (`default-authentication-flow`) |
+   | Authorization flow | `default-provider-authorization-explicit-consent` |
+   | Invalidation flow | `default-provider-invalidation-flow` |
+   | Redirect URI | Strict, Authorization, `https://dns.home.arpa/sso/callback` |
+   | Signing key / encryption key | Existing Authentik signing key / leave encryption unset |
+   | Scope mappings | `openid`, `profile` (includes `groups`), `email` |
+   | Include claims in id_token | Enabled |
+   | Issuer mode | Per provider, based on the application slug |
+
+3. Bind only the group `technitium-admins` to the application. Keep the
+   binding enabled and **Negate Result** off. An empty binding list permits
+   all users. The mapped-user check in Technitium only restricts new accounts.
+4. Save the provider credentials in the server's private `.env` as
+   `TECHNITIUM_OIDC_CLIENT_ID` and `TECHNITIUM_OIDC_CLIENT_SECRET`.
+
+### Technitium OIDC Setup
+
+Prepare the [shared Caddy CA](tls.md#container-ca-trust) and verify local
+`admin` access before enabling SSO. Restrict the host directory
+`${HOMELAB_STATE_DIR}/technitium/config` to its owner (mode `0700`).
+It contains `auth.config`, which stores the client secret. Protect backups
+and the server's `.env` as well.
+
+[Compose](../infrastructure/technitium/compose.yaml) passes `DNS_SERVER_SSO_*`
+when creating a new `auth.config`. Missing client credentials leave SSO
+unavailable without blocking DNS startup. On an existing installation,
+changing the environment or recreating the container does not update SSO.
+Keep the Web UI and Compose settings in sync, including during secret rotation.
+Preserve `auth.config` to retain local accounts and API tokens.
+
+1. Sign in locally at `https://dns.home.arpa` and open
+   **Administration > Single Sign-On (SSO)**.
+2. Enable SSO and set **Authority (Issuer)** to
+   `https://auth.home.arpa/application/o/technitium/`. Enter the same
+   **Client ID** and **Client Secret** as in `.env`. Leave **Metadata Address**
+   empty for automatic discovery. Use one scope per row (`openid`, `profile`, `email`).
+3. Enable **Allow New User Sign Up** and **Allow Sign Up Only For Mapped Users**.
+   Add one **Group Map** row with remote group `technitium-admins` and local
+   group `Administrators`. Click **Save Config**.
+4. In a private window, verify SSO and full administrator access. Check in
+   separate sessions that Authentik denies `akadmin` and that the local
+   Technitium `admin` password still works. Verify DNS over UDP and TCP,
+   the Homepage widget and `technitium_up` in Prometheus.
+
+### Emergency Access
+
+Keep the local Technitium `admin` password available independently of Authentik.
+If Authentik is down, use the local login form. If DNS resolution or Caddy
+fails, connect by server IP and tunnel to the running container from the client.
+Look up its Docker IP each time because it can change after recreation.
+
+```bash
+server=vinser52@192.168.178.2
+dns_ip=$(ssh "$server" "docker inspect -f '{{(index .NetworkSettings.Networks \"proxy\").IPAddress}}' technitium-dns")
+if [ -n "$dns_ip" ]; then
+  ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:15380:$dns_ip:5380" "$server"
+fi
+```
+
+Open `http://127.0.0.1:15380/` and sign in locally. Close the tunnel with
+Ctrl+C. If the container is down, use SSH by IP to restore Technitium first.
+
 ## Homepage Widget Token
 
 Homepage can show Technitium DNS statistics on the `dns.home.arpa` card using Technitium's HTTP API.
