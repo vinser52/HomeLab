@@ -4,14 +4,10 @@ This document covers the normal workflow for deploying and operating the HomeLab
 
 ## Deployment Workflow
 
-Development happens on the MacBook. Runtime happens on the Ubuntu HomeLab server.
-
-Normal flow:
-
-1. Edit documentation or compose files on the MacBook.
+1. Edit documentation or Compose files on the development machine.
 2. Commit and push changes to Git.
 3. SSH into the Ubuntu HomeLab server.
-4. Pull the latest repository state.
+4. Pull the latest repository state from the repository root on the server.
 5. Validate Docker Compose.
 6. Apply the stack.
 
@@ -27,6 +23,7 @@ docker compose logs --tail=100 openspeedtest
 docker compose logs --tail=100 glances
 docker compose logs --tail=100 uptime-kuma
 docker compose logs --tail=100 jellyfin
+docker compose logs --tail=100 immich-server
 docker compose logs --tail=100 grafana
 docker compose logs --tail=100 prometheus
 docker compose logs --tail=100 node-exporter
@@ -67,6 +64,7 @@ docker compose logs --tail=100 openspeedtest
 docker compose logs --tail=100 glances
 docker compose logs --tail=100 uptime-kuma
 docker compose logs --tail=100 jellyfin
+docker compose logs --tail=100 immich-server
 docker compose logs --tail=100 grafana
 docker compose logs --tail=100 prometheus
 docker compose logs --tail=100 node-exporter
@@ -111,6 +109,7 @@ nslookup speedtest.home.arpa
 nslookup glances.home.arpa
 nslookup status.home.arpa
 nslookup jellyfin.home.arpa
+nslookup immich.home.arpa
 nslookup grafana.home.arpa
 ```
 
@@ -130,9 +129,10 @@ After trusting the Caddy root CA:
 
 ```bash
 curl -I https://homepage.home.arpa
+curl -fsS https://immich.home.arpa/api/server/ping
 ```
 
-Expected result: `dns.home.arpa`, `homepage.home.arpa`, `speedtest.home.arpa`, `glances.home.arpa`, `status.home.arpa`, `jellyfin.home.arpa`, and `grafana.home.arpa` resolve to `192.168.178.2`, Caddy answers on port `443`, and the Technitium Web UI, Homepage UI, OpenSpeedTest UI, Glances UI, Uptime Kuma UI, Jellyfin UI, and Grafana UI are reachable through Caddy.
+Expected result: `dns.home.arpa`, `homepage.home.arpa`, `speedtest.home.arpa`, `glances.home.arpa`, `status.home.arpa`, `jellyfin.home.arpa`, `immich.home.arpa`, and `grafana.home.arpa` resolve to `192.168.178.2`, Caddy answers on port `443`, and the Technitium Web UI, Homepage UI, OpenSpeedTest UI, Glances UI, Uptime Kuma UI, Jellyfin UI, Immich UI, and Grafana UI are reachable through Caddy.
 
 The Technitium Web UI is exposed only inside Docker and published through Caddy, not directly at `http://192.168.178.2:5380`.
 
@@ -146,6 +146,10 @@ Uptime Kuma should be accessed through `https://status.home.arpa`. It does not p
 
 Jellyfin should be accessed through `https://jellyfin.home.arpa`. It does not publish port `8096` directly to the LAN. Its runtime state lives under `${HOMELAB_STATE_DIR}/jellyfin/config` and `${HOMELAB_STATE_DIR}/jellyfin/cache`, while media stays under `${HOMELAB_STORAGE_DIR}/media`.
 
+Immich should return HTTP 200 and `{"res":"pong"}` through Caddy. Check a fresh
+OIDC login separately. See [Immich](../applications/immich/README.md)
+for storage, authentication and backups.
+
 Grafana should be accessed through `https://grafana.home.arpa`. It does not publish port `3000` directly to the LAN. Prometheus and node-exporter are internal-only services and do not publish ports directly to the LAN. Grafana runtime state lives under `${HOMELAB_STATE_DIR}/grafana/data`; Prometheus metrics data lives under `${HOMELAB_STATE_DIR}/prometheus/data`.
 
 node-exporter uses host networking to observe the Ubuntu host's physical
@@ -153,7 +157,7 @@ interfaces. Prometheus scrapes it through `homelab-server.home.arpa`, with an
 explicit Compose `host-gateway` mapping so the stable hostname works even when
 Docker's upstream DNS servers do not all serve the local `home.arpa` zone.
 
-Monitoring runtime checks should be run on the Ubuntu HomeLab server, not on the MacBook:
+Run monitoring checks on the Ubuntu HomeLab server.
 
 ```bash
 docker compose up -d --force-recreate caddy
@@ -251,6 +255,10 @@ Jellyfin stores application state under:
 ${HOMELAB_STATE_DIR}/jellyfin/config
 ${HOMELAB_STATE_DIR}/jellyfin/cache
 ```
+
+Immich keeps PostgreSQL and caches under `${HOMELAB_STATE_DIR}/immich`.
+The [Immich storage layout](storage-layout.md#immich-layout) separates
+the managed library from the automatic database dumps.
 
 Grafana and Prometheus store state under:
 

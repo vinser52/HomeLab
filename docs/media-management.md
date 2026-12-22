@@ -1,6 +1,6 @@
 # Media Management Setup
 
-Prowlarr manages indexers, Radarr manages movies, and Sonarr manages series. This first phase installs the applications and registers the existing media library. A download client, download folders, indexer selection, and automatic acquisition are deferred.
+Prowlarr manages indexers, Radarr manages movies, and Sonarr manages series. The applications manage an existing library without a download client or automatic acquisition.
 
 ## Contracts And Storage
 
@@ -18,9 +18,9 @@ Radarr sees only Movies and Sonarr sees only Series, with write access required 
 
 ## Prepare The Ubuntu Server
 
-Run deployment commands from the repository root on the Ubuntu server. Validation on the MacBook is fine, but do not launch the stack through a remote Docker context from the MacBook.
+Run deployment commands from the repository root on the Ubuntu server. Bind mounts refer to paths on that host.
 
-Update these entries in the server's existing local `.env`:
+Set the storage root, service account IDs and timezone in the server's private `.env`. Example values follow.
 
 ```env
 HOMELAB_STORAGE_DIR=/homelab/storage
@@ -29,7 +29,7 @@ HOMELAB_GID=1000
 HOMELAB_TZ=Europe/Berlin
 ```
 
-The storage path and UID/GID were confirmed on this server. Preserve the existing `HOMELAB_STATE_DIR`; the storage location does not establish where existing application state lives. This shared storage setting also affects Jellyfin, so confirm it points to the library Jellyfin already uses.
+Jellyfin, Radarr and Sonarr share the media library under `HOMELAB_STORAGE_DIR`. Configure `HOMELAB_STATE_DIR` independently for application state.
 
 Load the local settings and verify the library directories:
 
@@ -52,11 +52,11 @@ sudo install -d -m 0750 -o "${HOMELAB_UID}" -g "${HOMELAB_GID}" \
   "${HOMELAB_STATE_DIR:-/homelab/state}/sonarr/config"
 ```
 
-Do not recursively change media ownership as a default preparation step. Existing folders are owned by UID/GID 1000; inspect specific file permissions if a scan reports access errors.
+Do not recursively change media ownership as a default preparation step. Check the permissions of affected files if a scan reports access errors.
 
 ## Deploy And Check
 
-After transferring the Git changes to the Ubuntu server:
+Run these commands from the repository root on the Ubuntu server.
 
 ```bash
 docker compose config --quiet
@@ -119,7 +119,7 @@ Radarr manages a single primary movie file per movie. If a movie folder contains
 
 In Sonarr, use **Series -> Import Existing Series / Library Import**, select `/data/media/Series`, and review the match for each show. Select a quality profile and **Monitor: None**, then import one series first. Verify that the detected seasons and episodes match its existing files before importing the remainder. Correct unusual or unmatched episode names through Sonarr's episode-management UI after reviewing the files.
 
-Unmonitored movies and series remain visible and can be scanned and managed. Automatic acquisition is disabled for those items; a deliberate manual search remains possible once acquisition is configured later.
+Unmonitored movies and series remain visible and can be scanned and managed. Monitoring is disabled for those items.
 
 After import, confirm that Jellyfin still sees and plays the existing media at its current paths.
 
@@ -134,13 +134,14 @@ Under **Settings -> Apps** in Prowlarr, add Radarr and Sonarr using:
 | API Key | Radarr's own key from Settings -> General | Sonarr's own key from Settings -> General |
 | Sync Level | Full Sync | Full Sync |
 
-Full Sync makes Prowlarr the owner of indexer configuration in both applications. Add indexers through Prowlarr when that phase begins. Test and save the connections; if an indexer-related test cannot complete with an empty indexer list, defer that connection until indexers are selected. Do not add indexers or a download client merely to clear a first-phase warning.
+Full Sync makes Prowlarr the owner of indexer configuration in both applications.
+Test each connection with the configured indexers before saving it.
 
-## Next Phase: Downloads
+## Download Storage
 
-No download directory needs to exist yet. When a client is chosen, keep `/data/media/Movies` and `/data/media/Series` as the application root paths, and introduce a separate download tree such as `/data/downloads`.
-
-Review bind mounts in that change. For hardlinks and atomic moves, downloads and media must be on the same filesystem and visible through a common mount within Radarr/Sonarr; simply adding a second independent download bind mount is insufficient. Choose the smallest appropriate shared tree then, without exposing unrelated photos, documents, or backups. Container library paths can stay stable even if the enclosing bind mount changes.
+Hardlinks and atomic moves require downloads and media on the same filesystem
+under a common container mount. Keep download directories separate from the
+library roots and limit access to the relevant media collection.
 
 ## References
 

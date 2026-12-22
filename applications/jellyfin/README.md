@@ -32,14 +32,14 @@ HOMELAB_STATE_DIR=/homelab/state
 HOMELAB_STORAGE_DIR=/homelab/storage
 HOMELAB_UID=1000
 HOMELAB_GID=1000
-JELLYFIN_VIDEO_GID=44
-JELLYFIN_RENDER_GID=109
+HOMELAB_VIDEO_GID=44
+HOMELAB_RENDER_GID=109
 ```
 
 Notes:
 
 - `HOMELAB_UID` and `HOMELAB_GID` should match the non-root host user that should own Jellyfin runtime files.
-- `JELLYFIN_VIDEO_GID` and `JELLYFIN_RENDER_GID` must match the host group IDs that own `/dev/dri/card*` and `/dev/dri/renderD*`.
+- `HOMELAB_VIDEO_GID` and `HOMELAB_RENDER_GID` must match the host group IDs that own `/dev/dri/card*` and `/dev/dri/renderD*`.
 
 ## Required Host Directories
 

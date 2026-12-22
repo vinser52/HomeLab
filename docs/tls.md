@@ -25,10 +25,15 @@ The expected root certificate path is:
 ${HOMELAB_STATE_DIR}/caddy/data/caddy/pki/authorities/local/root.crt
 ```
 
-Find it on the HomeLab server with:
+To locate the certificate, run this Bash block from the repository root
+on the Ubuntu server.
 
 ```bash
-find "${HOMELAB_STATE_DIR:-/homelab/state}/caddy/data" -name root.crt
+(
+  set -e
+  . ./.env
+  find "${HOMELAB_STATE_DIR:-/homelab/state}/caddy/data" -name root.crt
+)
 ```
 
 ## Container CA Trust
@@ -46,15 +51,22 @@ Caddy keeps its original CA material in its own state directory. The shared
 Keep the directory writable only by its administrative owner, with mode `0755`,
 and public certificates readable with mode `0644`.
 
-With Caddy running, export the public root certificate from the repository root
-on the server, using the configured `HOMELAB_STATE_DIR` (default `/homelab/state`):
+With Caddy running, export the public root certificate from the repository
+root on the Ubuntu server. The Bash block loads the server's private `.env`
+so the destination matches the Compose bind mount.
 
 ```bash
-install -d -m 0755 "${HOMELAB_STATE_DIR:-/homelab/state}/trust"
-docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "${HOMELAB_STATE_DIR:-/homelab/state}/trust/caddy-root.crt"
-chmod 0644 "${HOMELAB_STATE_DIR:-/homelab/state}/trust/caddy-root.crt"
-docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt | sha256sum
-sha256sum "${HOMELAB_STATE_DIR:-/homelab/state}/trust/caddy-root.crt"
+(
+  set -eo pipefail
+  . ./.env
+  trust="${HOMELAB_STATE_DIR:-/homelab/state}/trust"
+  root=/data/caddy/pki/authorities/local/root.crt
+  install -d -m 0755 "$trust"
+  docker compose cp "caddy:$root" "$trust/caddy-root.crt"
+  chmod 0644 "$trust/caddy-root.crt"
+  docker compose exec -T caddy cat "$root" | sha256sum
+  sha256sum "$trust/caddy-root.crt"
+)
 ```
 
 The two SHA256 values must match. Do not mount Caddy's private PKI directory
@@ -65,9 +77,9 @@ with automatic host-directory creation disabled, and points Generic OAuth's
 `tls_client_ca` to `/etc/homelab-ca/caddy-root.crt`. Its `SSL_CERT_DIR` includes
 `/etc/ssl/certs:/etc/homelab-ca` so the default Go HTTP client used for JWKS
 retrieval trusts the same CA while retaining standard trust locations.
-Homepage mounts the same directory read-only. Node.js reads
+Homepage, Immich Server and Uptime Kuma mount the same directory read-only. Node.js reads
 `NODE_EXTRA_CA_CERTS=/etc/homelab-ca/caddy-root.crt` at startup to trust
-Authentik alongside the standard certificate authorities.
+Authentik and HTTPS monitoring targets alongside the standard certificate authorities.
 Technitium mounts the same directory read-only and sets
 `SSL_CERT_DIR=/etc/ssl/certs:/etc/homelab-ca` for .NET's OIDC requests.
 Create the shared directory before starting Technitium, even on a new host

@@ -3,11 +3,19 @@ services:
     image: docker.io/louislam/uptime-kuma:2.5.13
     container_name: uptime-kuma
     restart: unless-stopped
+    environment:
+      NODE_EXTRA_CA_CERTS: /etc/homelab-ca/caddy-root.crt
     expose:
       # Uptime Kuma serves HTTP on port 3001 inside the container.
       - "3001"
     volumes:
       # Uptime Kuma stores monitors, history, and status data here.
       - ${HOMELAB_STATE_DIR:-/homelab/state}/uptime-kuma/data:/app/data
+      - type: bind
+        source: ${HOMELAB_STATE_DIR:-/homelab/state}/trust
+        target: /etc/homelab-ca
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - proxy

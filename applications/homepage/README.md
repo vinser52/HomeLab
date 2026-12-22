@@ -75,8 +75,9 @@ After recreating Homepage, check that a private window reaches the sign-in
 page. Without a session, `/api/services/proxy` should redirect to `/auth/signin`
 (HTTP 307) without returning widget data. Check the first response before
 following redirects.
-Verify that `vinser52` can sign in and see widget data, that `akadmin` is
-denied in a separate session, and that Uptime Kuma reports **Up**.
+Verify that a member of `homelab-users` can sign in and see widget data.
+In a separate session, verify that Authentik denies access to `akadmin`.
+Check that Uptime Kuma reports **Up**.
 
 See [Homepage authentication](https://gethomepage.dev/installation/#security-authentication).
 

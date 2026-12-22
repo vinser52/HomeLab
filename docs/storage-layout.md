@@ -26,6 +26,7 @@ These paths are host-specific and are configured through `.env`.
 |-- state
 |   |-- authentik
 |   |-- caddy
+|   |-- immich
 |   |-- jellyfin
 |   |-- technitium
 |   |-- trust
@@ -35,9 +36,13 @@ These paths are host-specific and are configured through `.env`.
     |-- media
     |   |-- Movies
     |   `-- Series
-    |-- photos
+    |-- immich
+    |   `-- data
+    |-- users
     |-- documents
     `-- backups
+        |-- authentik
+        `-- immich
 ```
 
 ## Current Service State
@@ -49,6 +54,7 @@ These paths are host-specific and are configured through `.env`.
 | Authentik | `${HOMELAB_STATE_DIR}/authentik/postgresql`, `${HOMELAB_STATE_DIR}/authentik/data` |
 | Uptime Kuma | `${HOMELAB_STATE_DIR}/uptime-kuma/data` |
 | Jellyfin | `${HOMELAB_STATE_DIR}/jellyfin/config`, `${HOMELAB_STATE_DIR}/jellyfin/cache` |
+| Immich | `${HOMELAB_STATE_DIR}/immich/postgresql`, `${HOMELAB_STATE_DIR}/immich/cache`, `${HOMELAB_STATE_DIR}/immich/model-cache` |
 | Prowlarr | `${HOMELAB_STATE_DIR}/prowlarr/config` |
 | Radarr | `${HOMELAB_STATE_DIR}/radarr/config` |
 | Sonarr | `${HOMELAB_STATE_DIR}/sonarr/config` |
@@ -60,6 +66,24 @@ These paths are host-specific and are configured through `.env`.
 | OpenSpeedTest | No persistent state |
 
 Homepage, Glances, Prometheus, and Grafana provisioning keep static configuration in Git because those files describe desired configuration, not runtime state. Grafana dashboards created in the UI live in Grafana runtime state unless they are exported and committed under `applications/monitoring/config/grafana/dashboards/`.
+
+## Immich Layout
+
+[Immich](../applications/immich/README.md) uses two bind mounts under `${HOMELAB_STORAGE_DIR}`.
+
+| ZFS dataset | Host directory relative to the storage root | Container path | Contents |
+| --- | --- | --- | --- |
+| `tank/immich` | `immich/data` | `/data` | Originals, profiles, thumbnails and encoded videos |
+| `tank/backups` | `backups/immich` | `/data/backups` | Immich PostgreSQL dumps |
+
+The nested mount limits access to Immich's own dumps. A snapshot of
+`tank/immich` excludes the dumps. Both datasets share the same pool.
+
+## ZFS startup checks
+
+Verify the mounted dataset before creating library directories or starting
+services. `create_host_path: false` rejects missing directories, but an
+existing directory on the system disk can still satisfy that check.
 
 ## Jellyfin Layout
 
@@ -74,11 +98,12 @@ volumes:
 
 ## Media Management Layout
 
-Radarr mounts `${HOMELAB_STORAGE_DIR}/media/Movies` read-write at `/data/media/Movies`; Sonarr mounts `${HOMELAB_STORAGE_DIR}/media/Series` read-write at `/data/media/Series`. Prowlarr mounts no user storage. The library paths remain stable for later download integration, while the initial mounts limit each application to its own collection.
+Radarr mounts `${HOMELAB_STORAGE_DIR}/media/Movies` read-write at `/data/media/Movies`; Sonarr mounts `${HOMELAB_STORAGE_DIR}/media/Series` read-write at `/data/media/Series`. Prowlarr mounts no user storage. Each application can access only its own collection.
 
-On the current Ubuntu server, the existing storage root is `/homelab/storage`, with UID/GID `1000:1000`. Set that absolute path in the local `.env`; preserve the deployment's existing state path independently. Repository defaults remain generic. Missing media bind sources fail rather than being automatically created.
+Set `HOMELAB_STORAGE_DIR` to the absolute storage root and grant the configured
+`HOMELAB_UID` and `HOMELAB_GID` access to the relevant libraries.
 
-Downloads are deferred. When introduced, they must live separately from library roots. Review the enclosing mounts and filesystem at that time so downloads and media share a common mount for hardlinks and atomic moves. See [Media Management Setup](media-management.md).
+See [Media Management Setup](media-management.md) for directory permissions and library configuration.
 
 ## Rationale
 
@@ -86,6 +111,6 @@ Service state is separated from Git so the repository stays clean, reproducible,
 
 User data is separated from service state because media, photos, documents, and backups have different backup and storage needs than application databases or generated config.
 
-State should live on fast SSD storage where practical. User storage may later move to DAS, ZFS, or another larger storage backend without changing the repository layout.
-
-Do not use `/srv` or `/var/lib/homelab` for this HomeLab. Use the configured `/homelab` layout unless a future architecture decision changes it.
+Keep service state on fast SSD storage where practical. The configured
+storage root provides stable paths for the ZFS datasets mounted below it.
+Use the configured HomeLab layout instead of `/srv` or `/var/lib/homelab`.

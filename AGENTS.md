@@ -19,6 +19,7 @@ Infrastructure:
 
 - DNS: Technitium DNS Server
 - HTTP Reverse Proxy: Caddy
+- Identity: Authentik
 
 Networking:
 
@@ -32,6 +33,9 @@ Current applications:
 - OpenSpeedTest
 - Glances
 - Uptime Kuma
+- Jellyfin and Immich
+- Prowlarr, Radarr and Sonarr
+- Grafana and Prometheus
 
 ## Project Philosophy
 
@@ -67,7 +71,7 @@ Every architectural decision should reinforce this separation. Platform services
 
 Infrastructure provides shared platform capabilities. Examples include Technitium and Caddy.
 
-Applications provide user-facing functionality. Examples include Homepage, OpenSpeedTest, Jellyfin, Immich, and Paperless.
+Applications provide user-facing functionality. Examples include Homepage, OpenSpeedTest, Jellyfin and Immich.
 
 Keep this boundary clear. Infrastructure should make applications easier to run; applications should not redefine the platform.
 
@@ -79,7 +83,7 @@ Glances provides live operational status.
 
 Uptime Kuma provides service availability monitoring.
 
-Prometheus and Grafana are future historical monitoring tools and should be added only when history, alerting, or dashboards are needed.
+Prometheus collects historical metrics. Grafana provides dashboards and alerting.
 
 ## Contracts vs Implementations
 
@@ -118,7 +122,7 @@ Caddy proxies HTTP traffic. It does not proxy DNS protocol traffic.
 - Applications should be reachable through Caddy.
 - Docker containers should communicate using Docker networking and service names.
 - DNS is the only infrastructure service that publishes TCP/UDP port `53` directly.
-- HTTPS/TLS will be terminated by Caddy when enabled.
+- Caddy terminates HTTPS using its internal CA.
 
 ## Docker Compose Rules
 
@@ -185,14 +189,17 @@ AI agents should avoid giving containers unnecessary privileges.
 
 Update documentation only where a change makes existing information inaccurate, or when explicitly requested.
 
-For architectural changes, check:
+For architectural changes, check the root README, the affected service READMEs and relevant files in `docs/`. Keep them consistent with the intended configuration.
 
-- `README.md`
-- relevant files in `docs/`
+Write for someone setting up the HomeLab on a clean machine without access to this conversation or a previous deployment.
 
-Do not leave documentation outdated. Architecture documentation is part of the implementation.
+- Describe the high-level architecture, stable contracts and reasons for design decisions. Keep service-specific details in the service README and link to it from shared documentation. Follow the structure of the surrounding section.
+- Include only reproducible setup, operation and recovery instructions. State prerequisites, distinguish web UI actions from shell commands, and specify the host and working directory for commands.
+- Keep personal usernames out of the repository, including examples, paths and commands. Refer to roles, configured groups or placeholders. Use exact names for required groups and built-in accounts such as `akadmin`.
+- Mention devices, client ecosystems, hardware and implementation details only when they affect a requirement or a documented procedure. Describe optional workflows as choices.
+- Keep working notes, future plans and one-off instructions for an existing deployment in the conversation. Document the required configuration directly, without assuming that old settings or files exist.
 
-Documentation should explain why a design decision exists, not only what was configured. Architectural rationale is more valuable than implementation details.
+Before finishing, review the documentation diff. Could a new operator follow it from a clean checkout? Would every instruction still apply after the current rollout?
 
 ## Backwards Compatibility
 
@@ -235,16 +242,6 @@ When implementing a feature:
 6. Explain architectural decisions in the final summary.
 
 ## Long-Term Goals
-
-The HomeLab is expected to grow.
-
-Future services may include:
-
-- Jellyfin
-- Immich
-- Paperless
-- Grafana
-- Prometheus
 
 The architecture should remain stable as the number of services increases.
 

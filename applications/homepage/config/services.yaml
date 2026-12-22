@@ -38,6 +38,10 @@
         description: FritzBox router
         icon: fritzbox.png
 - Media:
+    - Immich:
+        href: https://immich.home.arpa
+        description: Personal photos and videos
+        icon: immich.png
     - Jellyfin:
         href: https://jellyfin.home.arpa
         description: Media streaming

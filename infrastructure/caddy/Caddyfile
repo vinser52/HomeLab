@@ -54,6 +54,13 @@ jellyfin.home.arpa {
     reverse_proxy jellyfin:8096
 }
 
+immich.home.arpa {
+    tls internal
+    reverse_proxy immich-server:2283 {
+        header_up X-Real-IP {remote_host}
+    }
+}
+
 prowlarr.home.arpa {
     tls internal
     reverse_proxy prowlarr:9696

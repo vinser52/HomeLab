@@ -48,8 +48,9 @@ token and does not connect to the HomeLab server.
 
 The repository configuration checks Compose images, disables automerge, limits
 ordinary update PRs to two, and requires Dependency Dashboard approval before
-creating major-update PRs. Independent images are updated separately. Registry
-migrations and publisher build-number resets require manual review.
+creating major-update PRs. Independent images are updated separately. Immich
+server and machine learning updates share a PR to keep their versions aligned.
+Registry migrations and publisher build-number resets require manual review.
 
 Renovate creates and maintains the Dependency Dashboard and proposes image
 changes through PRs. Review, merge, and deployment remain manual.

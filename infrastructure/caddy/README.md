@@ -21,6 +21,7 @@ https://speedtest.home.arpa -> openspeedtest:3000
 https://glances.home.arpa -> glances:61208
 https://status.home.arpa -> uptime-kuma:3001
 https://jellyfin.home.arpa -> jellyfin:8096
+https://immich.home.arpa -> immich-server:2283
 https://prowlarr.home.arpa -> prowlarr:9696
 https://radarr.home.arpa -> radarr:7878
 https://sonarr.home.arpa -> sonarr:8989

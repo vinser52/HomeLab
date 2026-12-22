@@ -158,7 +158,7 @@ fails, connect by server IP and tunnel to the running container from the client.
 Look up its Docker IP each time because it can change after recreation.
 
 ```bash
-server=vinser52@192.168.178.2
+read -r -p 'SSH login (username@server-ip): ' server
 dns_ip=$(ssh "$server" "docker inspect -f '{{(index .NetworkSettings.Networks \"proxy\").IPAddress}}' technitium-dns")
 if [ -n "$dns_ip" ]; then
   ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:15380:$dns_ip:5380" "$server"

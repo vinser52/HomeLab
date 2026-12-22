@@ -349,13 +349,13 @@ Verify authentication through the public Grafana URL:
 - Confirm Grafana logout ends the Grafana session; the Authentik SSO session
   remains independent.
 
-Run Compose validation locally on the MacBook before deployment:
+Validate Compose from the repository root on the development machine.
 
 ```bash
 docker compose config --quiet
 ```
 
-Runtime validation should be run on the Ubuntu HomeLab server after pulling the updated repository:
+Run the deployment and runtime checks from the repository root on the Ubuntu server.
 
 ```bash
 docker compose up -d

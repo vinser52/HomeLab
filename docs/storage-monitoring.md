@@ -154,20 +154,8 @@ Both collector diagnostics carry `collector="pool"` or
 `process_*`, and `promhttp_*` exporter instrumentation is also exposed;
 Prometheus supplies `up` and `scrape_*` metrics itself.
 
-There are 18 `zfs_*` metric families and 83 series: six pool samples, nine
-properties for each of eight filesystems, four collector diagnostic samples,
-and one build sample. Filesystems observed:
-
-```text
-tank
-tank/backups
-tank/downloads
-tank/immich
-tank/media
-tank/shared
-tank/users
-tank/users/vinser52
-```
+The number of series depends on the pool layout. The exporter reports nine
+properties per filesystem, including any child datasets under `tank/users`.
 
 The [pool collector](https://github.com/pdf/zfs_exporter/blob/v2.5.2/collector/pool.go)
 and [dataset collector](https://github.com/pdf/zfs_exporter/blob/v2.5.2/collector/dataset.go)

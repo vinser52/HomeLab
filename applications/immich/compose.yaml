@@ -1,0 +1,130 @@
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v4.0.0
+    container_name: immich-server
+    restart: unless-stopped
+    user: "${HOMELAB_UID:?Set HOMELAB_UID in .env}:${HOMELAB_GID:?Set HOMELAB_GID in .env}"
+    group_add:
+      - "${HOMELAB_VIDEO_GID:?Set HOMELAB_VIDEO_GID in .env}"
+      - "${HOMELAB_RENDER_GID:?Set HOMELAB_RENDER_GID in .env}"
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      TZ: ${HOMELAB_TZ:-Europe/Berlin}
+      DB_HOSTNAME: immich-db
+      DB_USERNAME: immich
+      DB_DATABASE_NAME: immich
+      DB_PASSWORD: ${IMMICH_DB_PASSWORD:?Set IMMICH_DB_PASSWORD in .env}
+      REDIS_HOSTNAME: immich-valkey
+      NODE_EXTRA_CA_CERTS: /etc/homelab-ca/caddy-root.crt
+      # The first Authentik login must carry immich_role=admin.
+      IMMICH_ALLOW_SETUP: "false"
+      IMMICH_CONFIG_PASSKEY_ENABLED: "false"
+      IMMICH_CONFIG_PASSWORD_LOGIN_ENABLED: "false"
+      IMMICH_CONFIG_OAUTH_ENABLED: "true"
+      IMMICH_CONFIG_OAUTH_ISSUER_URL: https://auth.home.arpa/application/o/immich/
+      IMMICH_CONFIG_OAUTH_CLIENT_ID: ${IMMICH_OIDC_CLIENT_ID:?Set IMMICH_OIDC_CLIENT_ID in .env}
+      IMMICH_CONFIG_OAUTH_CLIENT_SECRET: ${IMMICH_OIDC_CLIENT_SECRET:?Set IMMICH_OIDC_CLIENT_SECRET in .env}
+      IMMICH_CONFIG_OAUTH_SCOPE: openid email profile immich
+      IMMICH_CONFIG_OAUTH_ROLE_CLAIM: immich_role
+      IMMICH_CONFIG_OAUTH_AUTO_REGISTER: "true"
+      IMMICH_CONFIG_OAUTH_AUTO_LAUNCH: "true"
+      IMMICH_CONFIG_OAUTH_BUTTON_TEXT: Sign in with Authentik
+      IMMICH_CONFIG_FFMPEG_ACCEL: qsv
+      IMMICH_CONFIG_FFMPEG_ACCEL_DECODE: "true"
+      IMMICH_CONFIG_MACHINE_LEARNING_URLS: http://immich-machine-learning:3003
+      IMMICH_CONFIG_BACKUP_DATABASE_ENABLED: "true"
+    volumes:
+      - type: bind
+        source: ${HOMELAB_STORAGE_DIR:-/homelab/storage}/immich/data
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOMELAB_STORAGE_DIR:-/homelab/storage}/backups/immich
+        target: /data/backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOMELAB_STATE_DIR:-/homelab/state}/immich/cache
+        target: /cache
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOMELAB_STATE_DIR:-/homelab/state}/trust
+        target: /etc/homelab-ca
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      immich-db:
+        condition: service_healthy
+      immich-valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "immich-healthcheck"]
+      start_period: 120s
+      timeout: 10s
+    networks:
+      - proxy
+      - immich-backend
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.0
+    container_name: immich-machine-learning
+    restart: unless-stopped
+    user: "${HOMELAB_UID:?Set HOMELAB_UID in .env}:${HOMELAB_GID:?Set HOMELAB_GID in .env}"
+    volumes:
+      - type: bind
+        source: ${HOMELAB_STATE_DIR:-/homelab/state}/immich/model-cache
+        target: /cache
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python3", "healthcheck.py"]
+      start_period: 60s
+      timeout: 10s
+    networks:
+      - immich-backend
+
+  immich-db:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    container_name: immich-db
+    restart: unless-stopped
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: immich
+      POSTGRES_DB: immich
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD:?Set IMMICH_DB_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - type: bind
+        source: ${HOMELAB_STATE_DIR:-/homelab/state}/immich/postgresql
+        # PostgreSQL 19 keeps the cluster in 19/docker under this mount.
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "immich", "-d", "immich"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - immich-backend
+
+  immich-valkey:
+    image: docker.io/valkey/valkey:9.1.3
+    container_name: immich-valkey
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - immich-backend
+
+networks:
+  # Only Immich services join this bridge. ML needs outbound access for models.
+  immich-backend:

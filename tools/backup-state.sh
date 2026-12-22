@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 
 set -Eeuo pipefail
+umask 077
 
 usage() {
   cat <<'EOF'
 Usage: backup-state.sh DESTINATION
 
-Create a timestamped archive of HOMELAB_STATE_DIR inside DESTINATION.
+Archive HOMELAB_STATE_DIR in DESTINATION, excluding Immich and Prometheus metrics.
 
 Example:
   sudo ./tools/backup-state.sh /mnt/backup/homelab
@@ -86,16 +87,22 @@ fi
 
 echo "Backing up: ${source_path}"
 echo "Destination: ${backup_path}"
-echo "Excluded: ${source_path}/prometheus/data"
-echo
-
 tar_help="$(tar --help 2>&1)"
 tar_options=(
   --create
   --file=-
   --numeric-owner
-  --exclude=./prometheus/data
 )
+# bsdtar strips ./ from patterns and would also exclude nested directories.
+exclude_prefix="./"
+if [[ "${tar_help}" == *bsdtar* ]]; then
+  exclude_prefix="^./"
+fi
+for excluded_dir in prometheus/data immich; do
+  echo "Excluded: ${source_path}/${excluded_dir}"
+  tar_options+=("--exclude=${exclude_prefix}${excluded_dir}")
+done
+echo
 
 if grep -q -- '--acls' <<<"${tar_help}"; then
   tar_options+=(--acls)

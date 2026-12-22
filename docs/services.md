@@ -6,7 +6,7 @@ This document records naming and folder conventions for current and future HomeL
 
 Services should use names under `home.arpa`:
 
-| Service | Planned name |
+| Service | DNS name |
 | --- | --- |
 | DNS Web UI | `dns.home.arpa` |
 | Identity | `auth.home.arpa` |
@@ -20,7 +20,6 @@ Services should use names under `home.arpa`:
 | OpenSpeedTest | `speedtest.home.arpa` |
 | Glances | `glances.home.arpa` |
 | Uptime Kuma | `status.home.arpa` |
-| Paperless | `paperless.home.arpa` |
 
 The wildcard DNS record `*.home.arpa -> 192.168.178.2` means new application names should not require DNS changes. Caddy decides which container receives each HTTP request.
 
@@ -62,6 +61,7 @@ Current applications:
 | `applications/glances/` | Current implementation of `glances.home.arpa`. |
 | `applications/uptime-kuma/` | Current implementation of `status.home.arpa`. |
 | `applications/jellyfin/` | Current implementation of `jellyfin.home.arpa`. |
+| `applications/immich/` | Personal photo libraries at `immich.home.arpa`. |
 | `applications/prowlarr/` | Indexer management at `prowlarr.home.arpa`. |
 | `applications/radarr/` | Movie library management at `radarr.home.arpa`. |
 | `applications/sonarr/` | Series library management at `sonarr.home.arpa`. |
@@ -80,20 +80,19 @@ Current state paths:
 | Authentik | `${HOMELAB_STATE_DIR}/authentik/` |
 | Uptime Kuma | `${HOMELAB_STATE_DIR}/uptime-kuma/` |
 | Jellyfin | `${HOMELAB_STATE_DIR}/jellyfin/` |
+| Immich | `${HOMELAB_STATE_DIR}/immich/` |
 | Prowlarr | `${HOMELAB_STATE_DIR}/prowlarr/config` |
 | Radarr | `${HOMELAB_STATE_DIR}/radarr/config` |
 | Sonarr | `${HOMELAB_STATE_DIR}/sonarr/config` |
 | Grafana | `${HOMELAB_STATE_DIR}/grafana/` |
 | Prometheus | `${HOMELAB_STATE_DIR}/prometheus/` |
 
-User storage belongs under `${HOMELAB_STORAGE_DIR}`, which defaults to `/homelab/storage`. Future media applications such as Jellyfin should mount media from `${HOMELAB_STORAGE_DIR}/media`.
+User storage belongs under `${HOMELAB_STORAGE_DIR}`, which defaults to `/homelab/storage`. Jellyfin mounts `${HOMELAB_STORAGE_DIR}/media` read-only. See [Storage Layout](storage-layout.md) for the application mounts.
 
-## Future Application Onboarding
+## Application Onboarding
 
-Planned flow for adding an application:
-
-1. Add a folder under `applications/<service>/`.
-2. Add an application-specific `compose.yaml`.
+1. Create `applications/<service>/` with a README and a Compose file.
+2. Include the service's Compose file in the root `compose.yaml`.
 3. Attach the application service to the Caddy/proxy Docker network.
 4. Add a Caddy route for `service.home.arpa`.
 5. Start the updated stack with Docker Compose.
@@ -166,6 +165,7 @@ Initial monitors should be added manually through the Uptime Kuma UI:
 | DNS Web UI | `https://dns.home.arpa` |
 | OpenSpeedTest | `https://speedtest.home.arpa` |
 | Glances | `https://glances.home.arpa` |
+| Immich | `https://immich.home.arpa/api/server/ping` |
 
 The Homepage check uses the internal health endpoint to avoid following a login redirect. For HTTPS monitors, ensure Uptime Kuma trusts the Caddy root CA. Notifications and public status pages are intentionally not configured yet.
 
@@ -181,13 +181,20 @@ Caddy routes `jellyfin.home.arpa` to the `jellyfin` Docker service on port `8096
 
 Jellyfin stores runtime state under `${HOMELAB_STATE_DIR}/jellyfin/config` and `${HOMELAB_STATE_DIR}/jellyfin/cache`. It mounts media read-only from `${HOMELAB_STORAGE_DIR}/media` so the existing `Movies` and `Series` layout remains the source of truth.
 
+## Immich
+
+Caddy serves `https://immich.home.arpa` through `immich-server:2283`.
+Members of `homelab-users` sign in exclusively through Authentik. The `immich-admins`
+group grants administrative rights on OIDC login. See [Immich](../applications/immich/README.md)
+for the first administrator login, managed library and recovery procedure.
+
 ## Media Management
 
 Prowlarr, Radarr, and Sonarr are reachable through Caddy at `https://prowlarr.home.arpa`, `https://radarr.home.arpa`, and `https://sonarr.home.arpa`. Their internal HTTP addresses are `prowlarr:9696`, `radarr:7878`, and `sonarr:8989`; none publish host ports.
 
 Prowlarr manages indexers. Radarr scans and manages `${HOMELAB_STORAGE_DIR}/media/Movies` at `/data/media/Movies`; Sonarr uses `${HOMELAB_STORAGE_DIR}/media/Series` at `/data/media/Series`. Both need write access for library management. Runtime configuration, API keys, and databases live outside Git under the state paths above.
 
-The first phase imports existing media as unmonitored with renaming disabled. Download clients, download folders, and indexer selection are deferred. See [Media Management Setup](media-management.md) for deployment and UI configuration. Homepage has links for all three, Radarr and Sonarr widgets for library, wanted, and queue counts, and a Prowlarr widget for indexer query, grab, and failure counts. Widget API keys stay in the server's local `.env`; see [Homepage](../applications/homepage/README.md#radarr-and-sonarr-widgets) and [Prowlarr widget setup](../applications/homepage/README.md#prowlarr-widget). Uptime Kuma monitors may be added manually after authentication and routing are verified.
+Existing media is imported as unmonitored with renaming disabled. See [Media Management Setup](media-management.md) for deployment and UI configuration. Homepage has links for all three, Radarr and Sonarr widgets for library, wanted, and queue counts, and a Prowlarr widget for indexer query, grab, and failure counts. Widget API keys stay in the server's local `.env`; see [Homepage](../applications/homepage/README.md#radarr-and-sonarr-widgets) and [Prowlarr widget setup](../applications/homepage/README.md#prowlarr-widget). Uptime Kuma monitors may be added manually after authentication and routing are verified.
 
 ## Monitoring
 

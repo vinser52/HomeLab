@@ -11,34 +11,47 @@ consistent, then restarts them. Its default destination is
 ## State Backup
 
 `backup-state.sh` creates a compressed, timestamped archive of
-`${HOMELAB_STATE_DIR}`. It is intended for manual local backups before
-maintenance and during the current early HomeLab stage.
+`${HOMELAB_STATE_DIR}`. Use it for manual backups of the stopped stack before maintenance.
 
 The script reads `HOMELAB_STATE_DIR` from the repository `.env` file when it is
 available and otherwise uses `/homelab/state`.
 
 ### Requirements
 
-- Run the script on the Ubuntu HomeLab server.
+- Run the commands from the repository root on the Ubuntu HomeLab server.
 - Ensure `tar`, `gzip`, and `sha256sum` are available. They are included in a
   normal Ubuntu Server installation.
-- Use a destination outside `${HOMELAB_STATE_DIR}`.
+- Use a private destination outside the repository and `${HOMELAB_STATE_DIR}`.
+  The archive contains databases and private keys. The script sets `umask 077`.
+  On filesystems without Unix permissions, restrict access at the mount.
 - Run with enough permissions to read every service's state files. This will
   normally require `sudo`.
 
 ### Create A Consistent Backup
 
-Stop the Compose services so applications flush their databases and do not
-change files while the archive is created:
+Before maintenance that affects Immich, verify a recent
+[Immich database dump](../applications/immich/README.md#backup-and-recovery)
+while the application is running. The state archive excludes Immich.
+
+Stop the Compose services so the included databases stay consistent during
+archiving. Run this Bash block from the repository root on the Ubuntu server.
+Replace `/path/to/backup-folder` with the backup destination.
 
 ```bash
-docker compose stop
-sudo ./tools/backup-state.sh /path/to/backup-folder
-docker compose start
+(
+  set -e
+  docker compose stop
+  backup_status=0
+  sudo ./tools/backup-state.sh /path/to/backup-folder || backup_status=$?
+  docker compose start
+  exit "$backup_status"
+)
 ```
 
-Replace `/path/to/backup-folder` with the mounted disk or directory that should
-contain the backup.
+If the stop fails, the block skips the backup. Check `docker compose ps -a`
+for partially stopped services. After a successful stop, the block attempts
+to restart services even if archiving fails and returns a nonzero status
+if either operation fails.
 
 The script displays transferred bytes, rate, and elapsed time when `pv` is
 installed. Otherwise, it uses GNU `dd` progress output, which is available on
@@ -61,14 +74,12 @@ The backup contains the service state under `${HOMELAB_STATE_DIR}`, including
 Technitium configuration, Caddy state and internal PKI, Uptime Kuma data,
 Jellyfin configuration, Prowlarr/Radarr/Sonarr configuration and databases, and Grafana state.
 
-Prometheus time-series data is deliberately excluded:
+The archive excludes two directories under `${HOMELAB_STATE_DIR}`.
 
-```text
-${HOMELAB_STATE_DIR}/prometheus/data/
-```
-
-Historical metrics are regenerable and can consume substantial backup space.
-Other files under `${HOMELAB_STATE_DIR}/prometheus/` remain included.
+- `immich/` includes the PostgreSQL cluster and caches. Immich manages
+  its own database dumps. The media and dumps live outside the state tree.
+- `prometheus/data/` contains historical metrics. A fresh restore starts
+  with empty metrics history.
 
 ### Interrupted Backups
 
@@ -77,7 +88,8 @@ removes that marker only after archive creation and checksum generation succeed.
 A remaining `.partial` file is incomplete and must not be used as a known-good
 backup.
 
-The script does not restart services itself. If the backup fails, run:
+If the block was interrupted or the restart failed, check the service state
+and restart stopped services from the repository root on the Ubuntu server.
 
 ```bash
 docker compose start
@@ -85,35 +97,49 @@ docker compose start
 
 ### Restore
 
-Verify the archive checksum from its containing directory:
+Use the same database major versions as the backup. On the Ubuntu server,
+verify the checksum in the archive directory. Set `ARCHIVE` to the absolute
+path of the trusted archive and keep the checksum file beside it.
 
 ```bash
-sha256sum --check homelab-state-YYYYMMDD-HHMMSS.tar.gz.sha256
+sudo sh -c 'cd "$(dirname -- "$1")" && sha256sum --check "$(basename -- "$1").sha256"' sh "${ARCHIVE:?}"
 ```
 
-Stop the Compose services before restoring. Review the archive and destination
-carefully, then extract it into the state directory:
+After successful verification, work from the repository root. Stop all services
+with `docker compose stop` if containers exist. Preserve the old state separately
+and prepare a new, empty state location. Extracting over an existing PostgreSQL
+cluster can leave files from a different point in time.
+
+Run the following in Bash with the server's private `.env` in place. The
+directory creation fails if the destination already exists. For a dedicated
+state mount, use an empty subdirectory on that mount as `HOMELAB_STATE_DIR`.
 
 ```bash
-docker compose stop
-set -a
-. ./.env
-set +a
-sudo tar --extract --gzip --numeric-owner --same-owner --acls --xattrs \
-  --file=/path/to/backup-folder/homelab-state-YYYYMMDD-HHMMSS.tar.gz \
-  --directory="${HOMELAB_STATE_DIR:-/homelab/state}"
-docker compose start
+(
+  set -e
+  . ./.env
+  state="${HOMELAB_STATE_DIR:-/homelab/state}"
+  sudo mkdir -m 0700 -- "$state"
+  sudo tar --extract --gzip --numeric-owner --same-owner --acls --xattrs \
+    --file="${ARCHIVE:?}" --directory="$state"
+)
 ```
 
-Validate DNS and application access after the restore. Prometheus starts with
-an empty time-series database because that data is not part of the backup.
+Stop on any error. Verify the [ZFS mounts](../docs/storage-layout.md#zfs-startup-checks)
+and directory ownership. Start only the [infrastructure services](../README.md#quick-start-on-the-server)
+with the restored state and verify DNS and Authentik access.
+
+The restored state directory has no `immich/` subtree. If the original
+Immich installation is intact, put its existing `immich/` directory back under
+`${HOMELAB_STATE_DIR}` while Immich is stopped and keep its media in place.
+Otherwise, [restore Immich from a native dump](../applications/immich/README.md#restore-a-database-dump)
+and matching media before starting the full stack. Run `docker compose up -d`
+from the repository root and verify application access.
 
 The archive retains Unix metadata even when it is stored on a filesystem that
 cannot represent that metadata directly.
 
 ### Recovery Boundary
 
-A backup stored on the same physical disk as `${HOMELAB_STATE_DIR}` does not
-protect against disk failure. Prefer a separately mounted disk for meaningful
-local recovery, and add an off-site copy if the HomeLab begins storing
-irreplaceable data.
+Keep a copy of the archive on independent storage. A failure of the disk
+holding both the state directory and its backup can destroy both copies.

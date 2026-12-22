@@ -19,7 +19,7 @@ Uptime Kuma complements the other monitoring tools:
 - Homepage is the HomeLab landing page.
 - Glances provides live host metrics.
 - Uptime Kuma tracks service availability, response time, uptime history, and status.
-- Prometheus and Grafana remain future tools for historical metrics if that need appears later.
+- Prometheus collects historical metrics. Grafana provides dashboards and alerting.
 
 ## Data
 
@@ -41,10 +41,13 @@ After deployment, create simple HTTP monitors manually in the Uptime Kuma UI:
 | DNS Web UI | `https://dns.home.arpa` |
 | OpenSpeedTest | `https://speedtest.home.arpa` |
 | Glances | `https://glances.home.arpa` |
+| Immich | `https://immich.home.arpa/api/server/ping` |
 
-Do not configure notifications yet.
+For Immich use an HTTP keyword monitor with GET, status 200 and keyword `pong`.
+Uptime Kuma uses the [shared Caddy CA](../../docs/tls.md#container-ca-trust)
+to verify HTTPS. This monitor checks API availability through Caddy.
 
-Do not configure public status pages yet.
+Keep monitoring internal. Leave notifications and public status pages disabled.
 
 The Homepage monitor uses an unauthenticated GET over the Docker `proxy` network.
 Expect HTTP 200 and `up`. This checks Homepage independently of Caddy and OIDC.

@@ -3,10 +3,10 @@ services:
     image: docker.io/jellyfin/jellyfin:12.4
     container_name: jellyfin
     restart: unless-stopped
-    user: "${HOMELAB_UID}:${HOMELAB_GID}"
+    user: "${HOMELAB_UID:?Set HOMELAB_UID in .env}:${HOMELAB_GID:?Set HOMELAB_GID in .env}"
     group_add:
-      - "${JELLYFIN_VIDEO_GID}"
-      - "${JELLYFIN_RENDER_GID}"
+      - "${HOMELAB_VIDEO_GID:?Set HOMELAB_VIDEO_GID in .env}"
+      - "${HOMELAB_RENDER_GID:?Set HOMELAB_RENDER_GID in .env}"
     expose:
       # Jellyfin serves HTTP on port 8096 inside the container.
       - "8096"
