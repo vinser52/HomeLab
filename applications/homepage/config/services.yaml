@@ -9,6 +9,16 @@
         href: https://immich.home.arpa
         description: Personal photos and videos
         icon: immich.png
+        widget:
+          type: immich
+          url: http://immich-server:2283
+          key: "{{HOMEPAGE_VAR_IMMICH_API_KEY}}"
+          version: 2
+          fields:
+            - users
+            - photos
+            - videos
+            - storage
     - Jellyfin:
         href: https://jellyfin.home.arpa
         description: Media streaming

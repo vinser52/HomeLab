@@ -88,6 +88,7 @@ Enabled widgets:
 - Glances: CPU, memory, disk usage, and uptime from the Glances API.
 - Technitium: DNS query and cache statistics from the Technitium API.
 - Authentik: user count, successful and failed logins, and application authorizations over the last 24 hours.
+- Immich: server-wide user, photo and video counts and storage usage.
 - Jellyfin: movie, series, and episode counts, plus current playback sessions.
 - Radarr and Sonarr: library counts, wanted items, and download queue counts.
 - Prowlarr: indexer query, grab, and failure counts.
@@ -154,6 +155,23 @@ Do not configure notifications or public/external status publishing yet.
 Homepage receives disk metrics from Glances and does not mount the host filesystem.
 
 Docker socket access is intentionally not enabled. Docker integration can be added later if there is a real operational need.
+
+## Immich Widget
+
+The [Immich widget](https://gethomepage.dev/widgets/services/immich/) uses
+`version: 2` and connects to `http://immich-server:2283` over the shared
+`proxy` network. The card displays server totals. The API response sent to
+each signed-in Homepage user also includes names and usage statistics for
+individual Immich users.
+
+1. Sign in to [Immich](https://immich.home.arpa) as an administrator. Under
+   **Account Settings > API Keys**, create a dedicated key named `homepage`
+   with only the `server.statistics` permission.
+2. Store the key as `IMMICH_HOMEPAGE_API_KEY` in the Ubuntu server's local
+   `.env`. Compose passes it to Homepage as `HOMEPAGE_VAR_IMMICH_API_KEY`.
+3. From the repository root on the Ubuntu server, run
+   `docker compose up -d --no-deps homepage` to load the key. Verify all four
+   totals on the Immich card in [Homepage](https://homepage.home.arpa).
 
 ## Jellyfin Widget
 
