@@ -4,39 +4,6 @@
         href: https://homepage.home.arpa
         description: HomeLab landing page
         icon: homepage.png
-- Infrastructure:
-    - Authentik:
-        href: https://auth.home.arpa
-        description: Identity and authentication
-        icon: authentik.png
-        widget:
-          type: authentik
-          url: http://authentik-server:9000
-          key: "{{HOMEPAGE_VAR_AUTHENTIK_API_KEY}}"
-          version: 2
-          fields:
-            - users
-            - loginsLast24H
-            - failedLoginsLast24H
-            - authorizationsLast24H
-    - DNS:
-        href: https://dns.home.arpa
-        description: Technitium DNS Server
-        icon: technitium.png
-        widget:
-          type: technitium
-          url: http://technitium:5380
-          key: "{{HOMEPAGE_VAR_TECHNITIUM_API_KEY}}"
-          range: LastDay
-          fields:
-            - totalQueries
-            - totalServerFailure
-            - totalBlocked
-            - totalCached
-    - Router:
-        href: http://router.home.arpa
-        description: FritzBox router
-        icon: fritzbox.png
 - Media:
     - Immich:
         href: https://immich.home.arpa
@@ -100,6 +67,39 @@
         href: https://speedtest.home.arpa
         description: LAN speed testing
         icon: openspeedtest.png
+- Infrastructure:
+    - Authentik:
+        href: https://auth.home.arpa
+        description: Identity and authentication
+        icon: authentik.png
+        widget:
+          type: authentik
+          url: http://authentik-server:9000
+          key: "{{HOMEPAGE_VAR_AUTHENTIK_API_KEY}}"
+          version: 2
+          fields:
+            - users
+            - loginsLast24H
+            - failedLoginsLast24H
+            - authorizationsLast24H
+    - DNS:
+        href: https://dns.home.arpa
+        description: Technitium DNS Server
+        icon: technitium.png
+        widget:
+          type: technitium
+          url: http://technitium:5380
+          key: "{{HOMEPAGE_VAR_TECHNITIUM_API_KEY}}"
+          range: LastDay
+          fields:
+            - totalQueries
+            - totalServerFailure
+            - totalBlocked
+            - totalCached
+    - Router:
+        href: http://router.home.arpa
+        description: FritzBox router
+        icon: fritzbox.png
 - Monitoring:
     - Glances:
         href: https://glances.home.arpa
